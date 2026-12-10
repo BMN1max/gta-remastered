@@ -9,7 +9,10 @@ An original browser-based 3D open-world game prototype, designed for static host
 - Early road network with long arterial routes
 - Initial downtown skyline, residential districts and industrial zone
 - Vegetation, palms, harbour props and placeholder vehicles
-- Third-person placeholder character with touch joystick, jump and reset
+- CC0 realistic, rigged human player model with idle and walk animations
+- Four additional human pedestrians with idle animation
+- Close over-the-shoulder third-person follow camera
+- Touch joystick, jump and reset
 - PWA manifest and service-worker shell
 
 ## Development status
@@ -55,3 +58,14 @@ The project uses the broad design principles of a varied, connected open-world s
 - Validate on actual iPhone Safari and desktop browsers; no performance or gameplay test is claimed by this source edit.
 
 This is an original early-stage browser prototype, not a reproduction of GTA V's map or proprietary game assets.
+
+
+## Realistic character asset
+- Player and pedestrian model: Casual Walker by tevy.dev, pinned v1 GLB.
+- License: CC0 1.0; model includes a 56-bone humanoid rig and idle, walk, wave and look-around animations.
+- Source: https://tevy.dev/models/casual-walker
+- Runtime asset: https://tevy.dev/models/casual-walker/v1/lod0.glb
+- The GLB is loaded at runtime from its original host; first launch requires internet access.
+
+## Visual upgrade status
+The blockout capsule player has been replaced with a textured, rigged human model and animated pedestrian instances. The surrounding city still contains procedural placeholder buildings and vehicles; those need a separate authored-asset replacement pass before the world can be described as GTA V-level realism.
