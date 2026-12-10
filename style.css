@@ -17,3 +17,5 @@
 .world-map-foot span{color:#e6bd66;margin:0 5px}
 @media(min-width:700px){.mini-map{width:176px;height:138px;right:24px;top:145px}.map-open{right:24px}.world-map{padding-left:6vw;padding-right:6vw}}
 @media(max-height:500px){.mini-map{width:100px;height:76px;top:95px}.map-open{top:56px}.mission-card{top:68px}.world-map-head{padding-bottom:7px}.world-map-head strong{font-size:13px}}
+
+.waypoint-chip{position:absolute;right:16px;top:max(226px,calc(env(safe-area-inset-top) + 216px));padding:7px 9px;border:1px solid #f4d16d88;border-radius:9px;background:#071b29d9;color:#ffe39a;font-size:8px;font-weight:900;letter-spacing:1px;box-shadow:0 4px 14px #07131e55;pointer-events:none}.waypoint-chip[hidden]{display:none}@media(min-width:700px){.waypoint-chip{right:24px;top:290px}}@media(max-height:500px){.waypoint-chip{top:176px}}
