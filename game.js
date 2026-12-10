@@ -65,7 +65,7 @@ function beachesAndGreenbelt(){
   for(let i=0;i<42;i++){const x=-520+(i%7)*25,z=175+Math.floor(i/7)*28;if(insideLand(x,z))tree(x,z,.8+(i%3)*.1);}
 }
 
-function createWorld(){scene.background=new THREE.Color(0x91bdcf);scene.fog=new THREE.Fog(0x91bdcf,420,1350);scene.add(new THREE.HemisphereLight(0xe6f4ff,0x657052,2.1));const sun=new THREE.DirectionalLight(0xffe5bd,2.2);sun.position.set(-300,500,260);sun.castShadow=true;sun.shadow.mapSize.set(1024,1024);sun.shadow.camera.left=-220;sun.shadow.camera.right=220;sun.shadow.camera.top=220;sun.shadow.camera.bottom=-220;scene.add(sun);terrain();water();lakeAndRiver();roadNetwork();railAndHighways();transportAndLandmarks();beachesAndGreenbelt();cityStreetscape();
+function createWorld(){scene.background=new THREE.Color(0x91bdcf);scene.fog=new THREE.Fog(0x91bdcf,420,1350);scene.add(new THREE.HemisphereLight(0xe6f4ff,0x657052,2.1));const sun=new THREE.DirectionalLight(0xffe5bd,2.2);sun.position.set(-300,500,260);sun.castShadow=true;sun.shadow.mapSize.set(1024,1024);sun.shadow.camera.left=-220;sun.shadow.camera.right=220;sun.shadow.camera.top=220;sun.shadow.camera.bottom=-220;scene.add(sun);terrain();water();lakeAndRiver();roadNetwork();railAndHighways();transportAndLandmarks();beachesAndGreenbelt();
 const city=[0x697d85,0x9a9c92,0x526c78,0xb4a48c,0x65736f,0x858078];zone(-65,-40,235,210,43,20,125,city);
 const suburb=[0xb7aa91,0x9a9b8b,0x7f8d83,0xc0b7a5];zone(-390,60,180,250,35,5,17,suburb);zone(300,40,120,190,36,5,20,suburb);
 const industrial=[0x777e7b,0x8e8b7f,0x69767a];zone(350,-300,190,105,55,9,28,industrial,false);
@@ -73,7 +73,7 @@ for(let i=0;i<90;i++){const x=-600+(i*71)%1120,z=-480+(i*113)%930;if(insideLand(
 for(let i=0;i<55;i++){const x=-80+i*8; palm(x,300+Math.sin(i*.2)*9,.8+(i%3)*.12);}
 for(let i=0;i<35;i++){const x=410+(i%7)*15,z=-120+Math.floor(i/7)*25;if(insideLand(x,z))box(12,1,10,mat(0x8c8d80),x,landHeight(x,z)+.5,z);}
 for(let i=0;i<5;i++){const z=-170+i*72;const boat=new THREE.Group();box(3,.7,8,mat(0xe8e6dc,.4,.2),0,.6,0,boat);box(2,.8,2.5,mat(0xffffff),0,1.25,-.7,boat);boat.position.set(470,-.2,z);scene.add(boat);}
-car(-15,-5,0x9b3030);car(65,65,0x243c55);car(-125,85,0xd1c6a5);car(300,-210,0x25292e);}
+car(-15,-5,0x9b3030);car(65,65,0x243c55);car(-125,85,0xd1c6a5);car(300,-210,0x25292e);cityStreetscape();}
 
 function cityStreetscape(){
   // Streetlights along the principal avenues, with warm practical fixtures.
@@ -89,7 +89,7 @@ function cityStreetscape(){
   for(let x=-500;x<=500;x+=84){streetLight(x,-52,0);streetLight(x,52,Math.PI);}
   // Marked pedestrian crossings and traffic signals at the core intersections.
   const signalMat=mat(0x273237,.5,.55),redMat=new THREE.MeshStandardMaterial({color:0xff514b,emissive:0x7d100c}),greenMat=new THREE.MeshStandardMaterial({color:0x56d88a,emissive:0x164b2b});
-  for(const [x,z] of [[-189,-210],[-64,-210],[61,-210],[186,-210],[-189,-105],[-64,-105],[61,-105],[186,-105],[-189,0],[-64,0],[61,0],[186,0],[-189,105],[-64,105],[61,105],[186,105],[-189,210],[-64,210],[61,210],[186,210]]){
+  for(const [x,z] of [-185,-60,65,190].flatMap(x=>[-180,-75,30,135].map(z=>[x,z]))){
     const y=landHeight(x,z)+.34;
     for(let n=-4;n<=4;n++)box(1.4,.035,5.2,mat(0xe7e2d1),x+n*2.6,y,z+10);
     for(const side of [-1,1]){
@@ -98,16 +98,6 @@ function cityStreetscape(){
       const housing=box(.42,1.15,.35,signalMat,sx,y+4.75,sz);
       const red=new THREE.Mesh(new THREE.SphereGeometry(.12,8,8),redMat);red.position.set(sx,y+5.02,sz+.2);scene.add(red);
       const green=new THREE.Mesh(new THREE.SphereGeometry(.12,8,8),greenMat);green.position.set(sx,y+4.55,sz+.2);scene.add(green);
-    }
-  }
-  // Rooftop plant, water tanks and parapets break up the repeated skyline.
-  for(let x=-250;x<=150;x+=54)for(let z=-210;z<=160;z+=54){
-    if(!insideLand(x,z))continue;
-    const h=landHeight(x,z),roof=18+Math.abs(Math.sin(x*.13+z*.07))*107,w=25+Math.abs(Math.sin(x+z))*13,d=25+Math.abs(Math.cos(x-z))*13;
-    if(roof>28){
-      box(w*.28,1.1,d*.22,mat(0x60696a,.8,.25),x+w*.22,h+roof+.72,z-d*.2);
-      box(2.4,2.2,2.4,mat(0x778080,.75,.18),x-w*.2,h+roof+1.5,z+d*.2);
-      if(roof>70)for(const side of [-1,1])box(.45,1.6,d,mat(0x59676a),x+side*w*.49,h+roof+.8,z);
     }
   }
   // Small urban parks, sports courts and a waterfront promenade.
@@ -126,7 +116,7 @@ function cityStreetscape(){
     if(insideLand(x,z)){palm(x,z,.85);box(3,.65,.65,mat(0x6d5845),x+5,landHeight(x,z)+.55,z);}
   }
 }
-const mapState={open:false,elapsed:0};
+const mapState={open:false,elapsed:0,waypoint:null};
 function setupWorldMap(){
   const mini=document.querySelector('#mini-map'),full=document.querySelector('#world-map'),miniCanvas=document.querySelector('#mini-map-canvas'),fullCanvas=document.querySelector('#world-map-canvas');
   const openBtn=document.querySelector('#map-open'),closeBtn=document.querySelector('#map-close');
@@ -149,6 +139,7 @@ function setupWorldMap(){
     label('NORTH BAY',-130,-490);label('WESTSIDE',-410,40);label('DOWNTOWN',-65,-40);label('INDUSTRIAL',360,-310);label('AIRPORT',-355,420);label('PORT',445,340);label('OLD TOWN',300,-455);
     function poi(x,z,color,tag){ctx.fillStyle=color;ctx.beginPath();ctx.arc(X(x),Y(z),large?5:2.5,0,Math.PI*2);ctx.fill();if(large){ctx.font='bold 10px system-ui';ctx.textAlign='left';ctx.fillStyle='#10252d';ctx.fillText(tag,X(x)+8,Y(z)+3);}}
     poi(-355,420,'#e9a94d','INTERNATIONAL AIRPORT');poi(445,340,'#df765b','HARBOUR');poi(-485,-365,'#b6c5b5','AIRFIELD');poi(175,-285,'#4b9caf','LAKE');
+    if(mapState.waypoint){const wx=X(mapState.waypoint.x),wz=Y(mapState.waypoint.z);if(playerRoot){ctx.save();ctx.strokeStyle='#f4c95d';ctx.lineWidth=large?2.5:1.2;ctx.setLineDash(large?[7,5]:[3,3]);ctx.beginPath();ctx.moveTo(X(playerRoot.position.x),Y(playerRoot.position.z));ctx.lineTo(wx,wz);ctx.stroke();ctx.restore();}ctx.strokeStyle='#172a2e';ctx.lineWidth=2;ctx.fillStyle='#ffd45e';ctx.beginPath();ctx.arc(wx,wz,large?8:4,0,Math.PI*2);ctx.fill();ctx.stroke();if(large){ctx.font='bold 10px system-ui';ctx.textAlign='left';ctx.fillStyle='#10252d';ctx.fillText('WAYPOINT',wx+11,wz-8);}}
     if(playerRoot){ctx.fillStyle='#ffdb65';ctx.strokeStyle='#182a2d';ctx.lineWidth=2;ctx.beginPath();ctx.arc(X(playerRoot.position.x),Y(playerRoot.position.z),large?8:4,0,Math.PI*2);ctx.fill();ctx.stroke();ctx.save();ctx.translate(X(playerRoot.position.x),Y(playerRoot.position.z));ctx.rotate(-playerRoot.rotation.y);ctx.fillStyle='#fff3b0';ctx.beginPath();ctx.moveTo(0,-(large?17:8));ctx.lineTo(large?6:3,large?7:3);ctx.lineTo(large?-6:-3,large?7:3);ctx.closePath();ctx.fill();ctx.restore();}
     if(large){ctx.font='bold 11px system-ui';ctx.fillStyle='#10252d';ctx.textAlign='left';ctx.fillText('COASTAL REGION  /  NORTH UP',22,24);ctx.textAlign='right';ctx.fillText('YOU ARE HERE',w-22,h-20);}
   }
@@ -159,9 +150,11 @@ function setupWorldMap(){
   function toggle(show){mapState.open=show;full.hidden=!show;openBtn.setAttribute('aria-expanded',String(show));if(show)requestAnimationFrame(resizeAndPaint);}
   openBtn.addEventListener('click',()=>toggle(true));closeBtn.addEventListener('click',()=>toggle(false));
   full.addEventListener('click',e=>{if(e.target===full)toggle(false);});
+  fullCanvas.addEventListener('click',e=>{const r=fullCanvas.getBoundingClientRect(),w=r.width,h=r.height,pad=34,scale=Math.min((w-pad*2)/1500,(h-pad*2)/1180),ox=(w-1500*scale)/2,oy=(h-1180*scale)/2;const x=(e.clientX-r.left-ox)/scale-750,z=(e.clientY-r.top-oy)/scale-590;if(x>=-750&&x<=750&&z>=-590&&z<=590){mapState.waypoint={x,z};const chip=document.querySelector('#waypoint-chip');chip.hidden=false;chip.textContent='WAYPOINT SET  •  '+Math.round(Math.hypot(x-(playerRoot?.position.x||0),z-(playerRoot?.position.z||0)))+' M AWAY';resizeAndPaint();}});
+
   addEventListener('keydown',e=>{if(e.key==='Escape')toggle(false);if(e.key.toLowerCase()==='m')toggle(!mapState.open);});
   addEventListener('resize',resizeAndPaint);resizeAndPaint();
-  return ()=>{mapState.elapsed+=1;resizeAndPaint();};
+  return ()=>{mapState.elapsed+=1;resizeAndPaint();const chip=document.querySelector('#waypoint-chip');if(mapState.waypoint&&playerRoot){const d=Math.round(Math.hypot(mapState.waypoint.x-playerRoot.position.x,mapState.waypoint.z-playerRoot.position.z));chip.hidden=false;chip.textContent='WAYPOINT  •  '+d+' M AWAY';}};
 }
 
 function createPlayer(){
