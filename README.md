@@ -1,32 +1,57 @@
-# Vesper Bay — First Playable Web Prototype
+# GTA Remastered — Open-World Prototype
 
-A first browser-based 3D blockout for the original Vesper Bay mobile open-world game. It is designed for static hosting and iPhone Home Screen installation.
+An original browser-based 3D open-world game prototype, designed for static hosting and mobile landscape play.
 
-## Included
-- Three.js 3D scene loaded from jsDelivr
-- Procedurally-built first coastal city district: road grid, buildings, skyline, beach, promenade, marina, park and trees
-- Simple third-person placeholder character
-- Touch joystick, jump and reset controls
-- Follow camera and basic building collision
-- PWA manifest and service worker shell
+## Current build
+- Three.js 3D scene
+- Expanded procedural coastal landmass with varied terrain and an irregular shoreline
+- Large ocean, offshore island and beach
+- Early road network with long arterial routes
+- Initial downtown skyline, residential districts and industrial zone
+- Vegetation, palms, harbour props and placeholder vehicles
+- Third-person placeholder character with touch joystick, jump and reset
+- PWA manifest and service-worker shell
 
-## Not included yet
-No driving, vehicle entry, pedestrians, police, missions, enterable interiors, save system, full-map streaming, multiplayer or photorealistic asset pipeline. This is a genuine early prototype/blockout, not a finished GTA-scale game.
+## Development status
+This is an early playable world-foundation blockout, not a finished GTA-scale game. It does not yet include drivable vehicles, pedestrians, police, missions, enterable interiors, a save system, full-map streaming, multiplayer or a photorealistic asset pipeline. The current city uses procedural geometry and placeholder assets.
 
-## Deploy using iPhone + GitHub + Vercel
-1. Download and unzip this project using the iPhone Files app.
-2. In Safari, create a **new GitHub repository** named `vesper-bay-game`. Keep it separate from the BMN website repository.
-3. Upload the *contents* of this folder to the repository root. `index.html`, `game.js`, `style.css`, `manifest.webmanifest`, `sw.js`, `vercel.json` and `README.md` must be at the root, not nested in another folder.
-4. In Vercel choose **Add New → Project**, import `vesper-bay-game`, and deploy. Choose Framework Preset **Other**, leave the build command empty, and use `.` as the output directory if Vercel asks for one.
-5. Open the HTTPS deployment in Safari and rotate to landscape.
-6. Tap Share → Add to Home Screen.
+## Design direction
+Build an original fictional coastal region with the broad atmosphere of a modern subtropical open-world setting. Do not reproduce Rockstar's exact GTA VI map, named locations, characters, logos, dialogue, music or extracted assets.
+
+## Run and deploy
+Static hosting: serve the repository root. The Three.js library loads from jsDelivr, so first launch requires internet. On iPhone, open the HTTPS deployment in Safari, rotate to landscape, then use Share → Add to Home Screen.
 
 ## Controls
 - Left joystick: move
 - JUMP: jump
-- RESET: return to start
+- RESET: return to the starting point
 
-## Notes
-The Three.js library is loaded from jsDelivr, so the first launch requires internet. The service worker caches the local shell but this is not fully offline. Test on the actual iPhone; reduce other open tabs if Safari runs out of memory. If the game fails to start, check Safari WebGL support and the browser console where available.
 
-All locations and characters are original concepts. Do not use Rockstar names, characters, map layouts, logos, dialogue, music or extracted assets.
+## GTA V-inspired world-design checklist
+
+The project uses the broad design principles of a varied, connected open-world state, while keeping its own geography, names, layout, models and art direction.
+
+### Current procedural world additions
+- A dense central city core with mixed-height buildings.
+- Lower-rise residential districts and separate industrial blocks.
+- Coastal beaches and palm-lined shoreline.
+- An inland lake and a winding river with crossing bridges.
+- A long-distance expressway network connecting the city, airport, port and rural areas.
+- A civilian airport with runway, taxiway, apron and hangars.
+- A separate secured airfield compound.
+- A freight-rail corridor and industrial port with container yards, cranes, warehouses and piers.
+- Small rural settlements and roadside service stops.
+- Tree belts and greener outskirts.
+- Existing third-person follow camera, touch joystick, jump and reset controls remain in place.
+
+### Remaining work before this can be called a GTA-scale world
+- Replace procedural placeholder buildings with authored, varied architecture and proper facades/interiors.
+- Build a coherent, surveyed road graph with lane widths, intersections, traffic lights, signs, curbs, sidewalks and collision meshes.
+- Add detailed topography, cliffs, canyons, hills, forest biomes, drainage, coast shaping and beaches.
+- Add a real navigation/radar map and named original districts/points of interest.
+- Add drivable vehicles, traffic AI, pedestrians, public transport, police/emergency services and ambient life.
+- Add mission locations, shops, garages, hospitals, fuel stations, safehouses and enterable interiors.
+- Add world streaming/LOD, occlusion, instancing, baked lighting, optimized mobile assets and save data.
+- Validate on actual iPhone Safari and desktop browsers; no performance or gameplay test is claimed by this source edit.
+
+This is an original early-stage browser prototype, not a reproduction of GTA V's map or proprietary game assets.
