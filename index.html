@@ -2,15 +2,16 @@
 <html lang="en">
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
-<meta name="theme-color" content="#07131e"><meta name="description" content="GTA Remastered — an original 2D top-down coastal city game.">
-<link rel="manifest" href="/manifest.webmanifest"><link rel="stylesheet" href="/style.css"><title>GTA REMASTERED — Open World Prototype</title>
+<meta name="theme-color" content="#101820"><meta name="description" content="GTA Remastered — an original 3D third-person coastal city prototype.">
+<link rel="manifest" href="/manifest.webmanifest"><link rel="stylesheet" href="/style.css"><title>GTA REMASTERED — Vice City Street Prototype</title>
 </head>
 <body>
-<main id="game-shell"><canvas id="game-canvas" aria-label="GTA Remastered 2D top-down city map"></canvas>
-<header class="topbar"><div class="brand"><span class="brand-mark">GR</span><span><b>GTA REMASTERED</b><small>2D CITY • FREE ROAM</small></span></div><div class="status"><i></i> EARLY ACCESS</div></header>
-<section class="mission-card"><small>FREE ROAM</small><strong>Explore the coast</strong><span>Discover the first open-world region</span></section>
-<div class="help-chip">Move with the left control</div><button id="map-open" class="map-open" aria-label="Open world map" aria-expanded="false">MAP <span>＋</span></button><div class="mini-map"><canvas id="mini-map-canvas" aria-label="Live minimap"></canvas><span class="mini-map-label">N</span></div><div id="waypoint-chip" class="waypoint-chip" hidden>WAYPOINT SET</div><section id="world-map" class="world-map" hidden><div class="world-map-head"><div><small>GTA REMASTERED</small><strong>COASTAL REGION</strong></div><button id="map-close" aria-label="Close map">✕</button></div><canvas id="world-map-canvas" aria-label="Full world navigation map"></canvas><div class="world-map-foot">NORTH UP <span>•</span> YOUR POSITION IS SHOWN IN GOLD <span>•</span> PRESS M TO CLOSE</div></section>
-<div class="controls"><div class="joystick" id="joystick"><div class="stick" id="stick"></div></div><div class="action-stack"><button id="jump" class="action-btn">RUN</button><button id="reset" class="action-btn secondary">RESET</button></div></div>
-<div class="bottom-label">COASTAL REGION <span>•</span> FREE ROAM</div>
-<div class="loading" id="loading"><div class="loader"></div><b>LOADING GTA REMASTERED</b><small>Starting the 2D city…</small></div><div class="error" id="error" hidden></div>
+<main id="game-shell">
+<canvas id="game-canvas" aria-label="GTA Remastered 3D third-person open world"></canvas>
+<header class="topbar"><div class="brand"><span class="brand-mark">GR</span><span><b>GTA REMASTERED</b><small>VICE CITY STREET • THIRD PERSON</small></span></div><div class="status"><i></i> PLAYABLE PROTOTYPE</div></header>
+<section class="mission-card"><small>FREE ROAM</small><strong>Vice City Boulevard</strong><span>Walk the streets or take the wheel</span></section>
+<div class="help-chip">Drag to look • WASD / joystick to move • E to enter car</div>
+<div class="controls"><div class="joystick" id="joystick"><div class="stick" id="stick"></div></div><div class="action-stack"><button id="vehicle-btn" class="action-btn">DRIVE</button><button id="jump" class="action-btn secondary">JUMP</button><button id="reset" class="action-btn secondary">RESET</button></div></div>
+<div class="bottom-label">VICE CITY <span>•</span> FREE ROAM <span>•</span> 3D THIRD PERSON</div>
+<div class="loading" id="loading"><div class="loader"></div><b>LOADING GTA REMASTERED</b><small>Building Vice City street…</small></div><div class="error" id="error" hidden></div>
 </main><script type="module" src="/game.js"></script></body></html>
