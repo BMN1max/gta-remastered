@@ -17,7 +17,50 @@ function road(x,z,w,d){const y=landHeight(x,z)+.22;box(w,.16,d,roadMat,x,y,z);if
 function roadNetwork(){for(let z=-390;z<=390;z+=105)road(0,z,1260,13);for(let x=-560;x<=560;x+=125)road(x,0,13,1030);road(0,-270,1400,24);road(0,270,1400,24);road(-410,0,20,1120);road(410,0,20,1120);for(let i=0;i<48;i++){const x=-620+i*26;box(8,.18,1.2,mat(0xdbc98c),x,landHeight(x,-270)+.32,-270);}}
 function car(x,z,color){const g=new THREE.Group();g.position.set(x,landHeight(x,z),z);box(2.1,.7,4,mat(color,.38,.45),0,.75,0,g);box(1.6,.7,1.8,mat(0x203542,.24,.3),0,1.4,-.2,g);for(const sx of [-1,1])for(const sz of [-1.3,1.3]){const w=new THREE.Mesh(new THREE.CylinderGeometry(.37,.37,.2,12),mat(0x15191d));w.rotation.z=Math.PI/2;w.position.set(sx,.45,sz);g.add(w);}scene.add(g);}
 function zone(cx,cz,rx,rz,spacing,minH,maxH,palette,skipRoads=true){for(let x=cx-rx;x<=cx+rx;x+=spacing)for(let z=cz-rz;z<=cz+rz;z+=spacing){if(!insideLand(x,z))continue;if(skipRoads&&(Math.abs((z+390)%105)<12||Math.abs((x+560)%125)<12))continue;const jitterX=Math.sin(x*12.7+z)*spacing*.22,jitterZ=Math.cos(z*8.3-x)*spacing*.22,w=spacing*.62+(Math.abs(Math.sin(x+z))*.2*spacing),d=spacing*.62+(Math.abs(Math.cos(x-z))*.2*spacing),h=minH+Math.abs(Math.sin(x*.13+z*.07))*(maxH-minH);building(x+jitterX,z+jitterZ,w,d,h,palette[Math.abs(Math.floor(x+z))%palette.length]);}}
-function createWorld(){scene.background=new THREE.Color(0x91bdcf);scene.fog=new THREE.Fog(0x91bdcf,420,1350);scene.add(new THREE.HemisphereLight(0xe6f4ff,0x657052,2.1));const sun=new THREE.DirectionalLight(0xffe5bd,2.2);sun.position.set(-300,500,260);scene.add(sun);terrain();water();roadNetwork();
+
+function lakeAndRiver(){
+  const lake=new THREE.Mesh(new THREE.CircleGeometry(112,64),new THREE.MeshStandardMaterial({color:0x287f98,roughness:.22,metalness:.12}));
+  lake.rotation.x=-Math.PI/2;lake.scale.set(1.55,.72,1);lake.position.set(175,landHeight(175,-285)+.12,-285);scene.add(lake);
+  const shore=new THREE.Mesh(new THREE.RingGeometry(111,119,64),mat(0xb9a77f));shore.rotation.x=-Math.PI/2;shore.scale.set(1.55,.72,1);shore.position.set(175,landHeight(175,-285)+.06,-285);scene.add(shore);
+  const riverPts=[[-530,-390],[-500,-270],[-465,-145],[-420,-20],[-385,100],[-350,235],[-310,385]];
+  for(let i=0;i<riverPts.length-1;i++){const [x1,z1]=riverPts[i],[x2,z2]=riverPts[i+1],dx=x2-x1,dz=z2-z1,len=Math.hypot(dx,dz),a=Math.atan2(dx,dz);const seg=box(18,.5,len,new THREE.MeshStandardMaterial({color:0x287f98,roughness:.24}), (x1+x2)/2,-.35,(z1+z2)/2);seg.rotation.y=a;}
+  for(const z of [-90,65,235]){const x=-400+(z+90)*-.32;const bridge=box(31,1.1,12,mat(0x777c7d),x,landHeight(x,z)+2,z);bridge.rotation.y=-.25;for(let k=-1;k<=1;k++)box(1.1,2.2,12,mat(0x555e61),x+k*13,landHeight(x,z)+3.2,z);}
+}
+function transportAndLandmarks(){
+  // International airport on the southern plain: runways, taxi lanes, apron and hangars.
+  const airportX=-355,airportZ=420,ground=landHeight(airportX,airportZ);
+  box(260,.22,30,mat(0x252b30),airportX,ground+.28,airportZ);
+  box(205,.12,12,mat(0x41464a),airportX+12,ground+.42,airportZ+42);
+  for(let i=-11;i<=11;i++)box(5,.035,.35,mat(0xe8e5d7),airportX+i*10,ground+.43,airportZ);
+  for(let i=0;i<5;i++){const x=airportX-75+i*37;building(x,airportZ-48,29,22,11,0x8e9694);}
+  // Port district: container yards, cranes, warehouses and piers.
+  for(let i=0;i<7;i++){const x=365+i*27;for(let j=0;j<4;j++){const z=285+j*19;box(22,5,15,mat([0x9a5141,0x526f7c,0xb38a45,0x657b69][(i+j)%4]),x,landHeight(x,z)+2.5,z);}}
+  for(let i=0;i<3;i++){const x=365+i*62,z=365;box(5,34,5,mat(0xd0a84f),x,landHeight(x,z)+17,z);box(34,2,2,mat(0xd0a84f),x+15,landHeight(x,z)+32,z);}
+  for(let i=0;i<3;i++)box(12,.7,88,mat(0x716d62),460+i*22,landHeight(460,350),350);
+  // Airfield/military compound in the northwest, visually distinct from the civilian airport.
+  const baseX=-485,baseZ=-365;box(220,.2,22,mat(0x30383b),baseX,landHeight(baseX,baseZ)+.25,baseZ);
+  for(let i=0;i<5;i++){building(baseX-70+(i%3)*68,baseZ-50+Math.floor(i/3)*60,34,25,8,0x777d70);}
+  for(let i=0;i<8;i++)box(1.1,2.4,1.1,mat(0x59645c),baseX-105+i*30,landHeight(baseX,baseZ)+1.2,baseZ+75);
+  // Rural towns and roadside services.
+  for(const [cx,cz] of [[-80,-430],[300,-455],[470,80]])for(let i=0;i<8;i++){const x=cx+(i%4)*17-25,z=cz+Math.floor(i/4)*24;building(x,z,12,14,5+(i%3)*2,[0xb8a88b,0x8d927f,0xa68e70][i%3]);}
+  for(const [x,z] of [[-245,180],[110,-125],[390,-40],[300,430]]){box(15,.18,13,mat(0x565b55),x,landHeight(x,z)+.2,z);box(9,4,8,mat(0xb8b09a),x,landHeight(x,z)+2.2,z);}
+}
+function railAndHighways(){
+  // Freight rail corridor with sleepers, following a separate east-side industrial route.
+  for(let i=0;i<58;i++){const z=-420+i*14,x=285+Math.sin(i*.11)*34;box(5,.12,.65,mat(0x514d47),x,landHeight(x,z)+.35,z);}
+  for(const side of [-1,1]){for(let i=0;i<58;i++){const z=-420+i*14,x=285+Math.sin(i*.11)*34+side*1.2;box(.18,.18,14,mat(0x4d5558),x,landHeight(x,z)+.48,z);}}
+  // Long diagonal expressway links the urban core, airport, port and northern towns.
+  const links=[[-300,360,-180,180],[-180,180,-40,10],[-40,10,120,-160],[120,-160,320,-365],[120,120,360,220]];
+  for(const [x1,z1,x2,z2] of links){const dx=x2-x1,dz=z2-z1,len=Math.hypot(dx,dz),angle=Math.atan2(dx,dz);const seg=box(18,.18,len,roadMat,(x1+x2)/2,landHeight((x1+x2)/2,(z1+z2)/2)+.25,(z1+z2)/2);seg.rotation.y=angle;const shoulder=box(22,.12,len,sidewalkMat,(x1+x2)/2,landHeight((x1+x2)/2,(z1+z2)/2)+.12,(z1+z2)/2);shoulder.rotation.y=angle;}
+  // Overpasses at the busiest junctions.
+  for(const [x,z] of [[-40,10],[120,-160],[120,120]]){box(34,1.1,16,mat(0x777d80),x,landHeight(x,z)+3,z);for(let s of [-1,1])box(2,3,2,mat(0x666d70),x+s*13,landHeight(x,z)+1.5,z);}
+}
+function beachesAndGreenbelt(){
+  for(let i=0;i<34;i++){const z=-390+i*23,x=-650+Math.sin(i*.24)*22;if(insideLand(x,z)){box(18,.12,23,mat(0xcbb88e),x,landHeight(x,z)+.08,z);if(i%2===0)palm(x+9,z,.75);}}
+  for(let i=0;i<42;i++){const x=-520+(i%7)*25,z=175+Math.floor(i/7)*28;if(insideLand(x,z))tree(x,z,.8+(i%3)*.1);}
+}
+
+function createWorld(){scene.background=new THREE.Color(0x91bdcf);scene.fog=new THREE.Fog(0x91bdcf,420,1350);scene.add(new THREE.HemisphereLight(0xe6f4ff,0x657052,2.1));const sun=new THREE.DirectionalLight(0xffe5bd,2.2);sun.position.set(-300,500,260);scene.add(sun);terrain();water();lakeAndRiver();roadNetwork();railAndHighways();transportAndLandmarks();beachesAndGreenbelt();
 const city=[0x697d85,0x9a9c92,0x526c78,0xb4a48c,0x65736f,0x858078];zone(-65,-40,235,210,43,20,125,city);
 const suburb=[0xb7aa91,0x9a9b8b,0x7f8d83,0xc0b7a5];zone(-390,60,180,250,35,5,17,suburb);zone(300,40,120,190,36,5,20,suburb);
 const industrial=[0x777e7b,0x8e8b7f,0x69767a];zone(350,-300,190,105,55,9,28,industrial,false);
