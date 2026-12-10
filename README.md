@@ -74,5 +74,8 @@ The blockout capsule player has been replaced with a textured, rigged human mode
 ## World map and navigation pass
 - Added a live minimap with player heading and position.
 - Added a full-screen world map with named districts, airport, harbour, lake, river and major road connections; open with MAP or the M key.
-- Expanded city streetscape with streetlights, traffic signals, pedestrian crossings, rooftop details, pocket parks, a sports court and a coastal promenade.
+- Expanded city streetscape with streetlights, traffic signals, pedestrian crossings, pocket parks, a sports court and a coastal promenade.
 - Map labels and fictional geography are original to this project.
+
+- Added selectable map waypoints with a gold marker, direction line and live straight-line distance readout.
+- The expanded streetscape now includes marked crossings, traffic-signal props, streetlights, pocket parks, a sports court and a coastal promenade.
