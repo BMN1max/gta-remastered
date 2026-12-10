@@ -1,7 +1,12 @@
 import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js';
+import { GLTFLoader } from 'https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/loaders/GLTFLoader.js';
+import { clone as cloneSkinnedModel } from 'https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/utils/SkeletonUtils.js';
 
 const canvas=document.querySelector('#game-canvas'),loading=document.querySelector('#loading'),errorBox=document.querySelector('#error');
 let renderer,scene,camera,playerRoot,clock,moveX=0,moveY=0,jumpVelocity=0,grounded=true;
+let playerMixer=null,playerIdleAction=null,playerWalkAction=null,wasMoving=false;
+const characterMixers=[];
+const PLAYER_MODEL_URL='https://tevy.dev/models/casual-walker/v1/lod0.glb';
 const colliders=[];
 const mat=(color,roughness=.82,metalness=0)=>new THREE.MeshStandardMaterial({color,roughness,metalness});
 const roadMat=mat(0x30363a,.96),sidewalkMat=mat(0xb8b5a9),glassMat=new THREE.MeshStandardMaterial({color:0x8db9c7,roughness:.28,metalness:.28,emissive:0x132b35});
@@ -60,7 +65,7 @@ function beachesAndGreenbelt(){
   for(let i=0;i<42;i++){const x=-520+(i%7)*25,z=175+Math.floor(i/7)*28;if(insideLand(x,z))tree(x,z,.8+(i%3)*.1);}
 }
 
-function createWorld(){scene.background=new THREE.Color(0x91bdcf);scene.fog=new THREE.Fog(0x91bdcf,420,1350);scene.add(new THREE.HemisphereLight(0xe6f4ff,0x657052,2.1));const sun=new THREE.DirectionalLight(0xffe5bd,2.2);sun.position.set(-300,500,260);scene.add(sun);terrain();water();lakeAndRiver();roadNetwork();railAndHighways();transportAndLandmarks();beachesAndGreenbelt();
+function createWorld(){scene.background=new THREE.Color(0x91bdcf);scene.fog=new THREE.Fog(0x91bdcf,420,1350);scene.add(new THREE.HemisphereLight(0xe6f4ff,0x657052,2.1));const sun=new THREE.DirectionalLight(0xffe5bd,2.2);sun.position.set(-300,500,260);sun.castShadow=true;sun.shadow.mapSize.set(1024,1024);sun.shadow.camera.left=-220;sun.shadow.camera.right=220;sun.shadow.camera.top=220;sun.shadow.camera.bottom=-220;scene.add(sun);terrain();water();lakeAndRiver();roadNetwork();railAndHighways();transportAndLandmarks();beachesAndGreenbelt();
 const city=[0x697d85,0x9a9c92,0x526c78,0xb4a48c,0x65736f,0x858078];zone(-65,-40,235,210,43,20,125,city);
 const suburb=[0xb7aa91,0x9a9b8b,0x7f8d83,0xc0b7a5];zone(-390,60,180,250,35,5,17,suburb);zone(300,40,120,190,36,5,20,suburb);
 const industrial=[0x777e7b,0x8e8b7f,0x69767a];zone(350,-300,190,105,55,9,28,industrial,false);
@@ -69,8 +74,76 @@ for(let i=0;i<55;i++){const x=-80+i*8; palm(x,300+Math.sin(i*.2)*9,.8+(i%3)*.12)
 for(let i=0;i<35;i++){const x=410+(i%7)*15,z=-120+Math.floor(i/7)*25;if(insideLand(x,z))box(12,1,10,mat(0x8c8d80),x,landHeight(x,z)+.5,z);}
 for(let i=0;i<5;i++){const z=-170+i*72;const boat=new THREE.Group();box(3,.7,8,mat(0xe8e6dc,.4,.2),0,.6,0,boat);box(2,.8,2.5,mat(0xffffff),0,1.25,-.7,boat);boat.position.set(470,-.2,z);scene.add(boat);}
 car(-15,-5,0x9b3030);car(65,65,0x243c55);car(-125,85,0xd1c6a5);car(300,-210,0x25292e);}
-function createPlayer(){playerRoot=new THREE.Group();playerRoot.position.set(-15,landHeight(-15,-5),-5);const torso=new THREE.Mesh(new THREE.CapsuleGeometry(.42,.8,4,8),mat(0x253f4a));torso.position.y=1.35;playerRoot.add(torso);const head=new THREE.Mesh(new THREE.SphereGeometry(.32,12,10),mat(0x9b674c));head.position.y=2.25;playerRoot.add(head);for(const x of [-.22,.22]){const leg=new THREE.Mesh(new THREE.CapsuleGeometry(.16,.68,3,7),mat(0x202a34));leg.position.set(x,.48,0);playerRoot.add(leg);}scene.add(playerRoot);}
+function createPlayer(){
+  playerRoot=new THREE.Group();
+  playerRoot.position.set(-15,landHeight(-15,-5),-5);
+  scene.add(playerRoot);
+  const loader=new GLTFLoader();
+  loader.load(PLAYER_MODEL_URL,(gltf)=>{
+    const avatar=gltf.scene;
+    avatar.scale.setScalar(1);
+    avatar.traverse((node)=>{if(node.isMesh){node.castShadow=true;node.receiveShadow=true;node.frustumCulled=true;}});
+    playerRoot.add(avatar);
+    playerMixer=new THREE.AnimationMixer(avatar);
+    const idle=gltf.animations.find(a=>/idle/i.test(a.name));
+    const walk=gltf.animations.find(a=>/walk/i.test(a.name));
+    if(idle){playerIdleAction=playerMixer.clipAction(idle);playerIdleAction.play();}
+    if(walk){playerWalkAction=playerMixer.clipAction(walk);}
+    // Real pedestrians use the same textured, rigged character asset.
+    const pedestrianSpots=[[-31,-10],[24,10],[48,-10],[-58,10]];
+    pedestrianSpots.forEach((spot,index)=>{
+      const npc=cloneSkinnedModel(gltf.scene);
+      npc.scale.setScalar(1);
+      npc.position.set(spot[0],landHeight(spot[0],spot[1]),spot[1]);
+      npc.rotation.y=[Math.PI,0,Math.PI/2,-Math.PI/2][index];
+      npc.traverse((node)=>{if(node.isMesh){node.castShadow=true;node.receiveShadow=true;}});
+      scene.add(npc);
+      const mixer=new THREE.AnimationMixer(npc);
+      const npcIdle=gltf.animations.find(a=>/idle/i.test(a.name));
+      if(npcIdle)mixer.clipAction(npcIdle).play();
+      characterMixers.push(mixer);
+    });
+  },undefined,(err)=>{
+    console.error('Realistic character model failed to load',err);
+    errorBox.hidden=false;
+    errorBox.textContent='The realistic character could not load. Check your connection and reload.';
+  });
+}
 function setupControls(){const joy=document.querySelector('#joystick'),stick=document.querySelector('#stick');let active=null;const max=34;function update(e){const r=joy.getBoundingClientRect(),dx=e.clientX-(r.left+r.width/2),dy=e.clientY-(r.top+r.height/2),len=Math.hypot(dx,dy),s=len>max?max/len:1,x=dx*s,y=dy*s;stick.style.transform='translate('+x+'px,'+y+'px)';moveX=x/max;moveY=y/max;}joy.addEventListener('pointerdown',e=>{e.preventDefault();active=e.pointerId;joy.setPointerCapture(active);update(e);});joy.addEventListener('pointermove',e=>{if(e.pointerId===active)update(e);});function release(e){if(e.pointerId===active){active=null;moveX=moveY=0;stick.style.transform='translate(0,0)';}}joy.addEventListener('pointerup',release);joy.addEventListener('pointercancel',release);document.querySelector('#jump').addEventListener('pointerdown',e=>{e.preventDefault();if(grounded){jumpVelocity=7;grounded=false;}});document.querySelector('#reset').addEventListener('click',()=>{playerRoot.position.set(-15,landHeight(-15,-5),-5);playerRoot.rotation.y=0;});}
 function collides(x,z){return colliders.some(c=>Math.abs(x-c.x)<c.hw+.5&&Math.abs(z-c.z)<c.hd+.5);}
-function animate(){requestAnimationFrame(animate);const dt=Math.min(clock.getDelta(),.04);if(playerRoot){const dir=new THREE.Vector3(moveX,0,-moveY);if(dir.lengthSq()>.01){dir.normalize();playerRoot.rotation.y=THREE.MathUtils.lerp(playerRoot.rotation.y,Math.atan2(dir.x,dir.z),.18);const nx=playerRoot.position.x+dir.x*10*dt,nz=playerRoot.position.z+dir.z*10*dt;if(!collides(nx,playerRoot.position.z)&&insideLand(nx,playerRoot.position.z))playerRoot.position.x=nx;if(!collides(playerRoot.position.x,nz)&&insideLand(playerRoot.position.x,nz))playerRoot.position.z=nz;}if(!grounded||playerRoot.position.y>landHeight(playerRoot.position.x,playerRoot.position.z)){jumpVelocity-=18*dt;playerRoot.position.y+=jumpVelocity*dt;if(playerRoot.position.y<=landHeight(playerRoot.position.x,playerRoot.position.z)){playerRoot.position.y=landHeight(playerRoot.position.x,playerRoot.position.z);jumpVelocity=0;grounded=true;}}const target=new THREE.Vector3(playerRoot.position.x,playerRoot.position.y+2.1,playerRoot.position.z),offset=new THREE.Vector3(0,8,15).applyAxisAngle(new THREE.Vector3(0,1,0),playerRoot.rotation.y);camera.position.lerp(target.clone().add(offset),.09);camera.lookAt(target);}renderer.render(scene,camera);}
-try{renderer=new THREE.WebGLRenderer({canvas,antialias:false,powerPreference:'high-performance'});renderer.setPixelRatio(Math.min(devicePixelRatio||1,1.4));renderer.setSize(innerWidth,innerHeight,false);renderer.outputColorSpace=THREE.SRGBColorSpace;renderer.toneMapping=THREE.ACESFilmicToneMapping;scene=new THREE.Scene();camera=new THREE.PerspectiveCamera(62,innerWidth/innerHeight,.1,2200);camera.position.set(0,12,35);clock=new THREE.Clock();createWorld();createPlayer();setupControls();addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight,false);});if('serviceWorker'in navigator)addEventListener('load',()=>navigator.serviceWorker.register('/sw.js').catch(()=>{}));setTimeout(()=>loading.classList.add('done'),900);animate();}catch(e){console.error(e);errorBox.hidden=false;errorBox.textContent='3D world failed to start. Reload in a recent version of Safari. '+e.message;loading.classList.add('done');}
+function animate(){
+  requestAnimationFrame(animate);
+  const dt=Math.min(clock.getDelta(),.04);
+  if(playerRoot){
+    const dir=new THREE.Vector3(moveX,0,-moveY);
+    const moving=dir.lengthSq()>.01;
+    if(moving){
+      dir.normalize();
+      playerRoot.rotation.y=THREE.MathUtils.lerp(playerRoot.rotation.y,Math.atan2(dir.x,dir.z),.18);
+      const nx=playerRoot.position.x+dir.x*5.2*dt,nz=playerRoot.position.z+dir.z*5.2*dt;
+      if(!collides(nx,playerRoot.position.z)&&insideLand(nx,playerRoot.position.z))playerRoot.position.x=nx;
+      if(!collides(playerRoot.position.x,nz)&&insideLand(playerRoot.position.x,nz))playerRoot.position.z=nz;
+    }
+    if(moving!==wasMoving){
+      const from=wasMoving?playerWalkAction:playerIdleAction;
+      const to=moving?playerWalkAction:playerIdleAction;
+      if(to){to.reset().fadeIn(.18).play();}
+      if(from)from.fadeOut(.18);
+      wasMoving=moving;
+    }
+    if(playerMixer)playerMixer.update(dt);
+    characterMixers.forEach(m=>m.update(dt));
+    if(!grounded||playerRoot.position.y>landHeight(playerRoot.position.x,playerRoot.position.z)){
+      jumpVelocity-=18*dt;playerRoot.position.y+=jumpVelocity*dt;
+      if(playerRoot.position.y<=landHeight(playerRoot.position.x,playerRoot.position.z)){
+        playerRoot.position.y=landHeight(playerRoot.position.x,playerRoot.position.z);jumpVelocity=0;grounded=true;
+      }
+    }
+    const target=new THREE.Vector3(playerRoot.position.x,playerRoot.position.y+1.45,playerRoot.position.z);
+    const offset=new THREE.Vector3(0,2.55,-5.4).applyAxisAngle(new THREE.Vector3(0,1,0),playerRoot.rotation.y);
+    camera.position.lerp(target.clone().add(offset),.12);
+    camera.lookAt(target);
+  }
+  renderer.render(scene,camera);
+}
+try{renderer=new THREE.WebGLRenderer({canvas,antialias:false,powerPreference:'high-performance'});renderer.setPixelRatio(Math.min(devicePixelRatio||1,1.35));renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;renderer.setSize(innerWidth,innerHeight,false);renderer.outputColorSpace=THREE.SRGBColorSpace;renderer.toneMapping=THREE.ACESFilmicToneMapping;scene=new THREE.Scene();camera=new THREE.PerspectiveCamera(62,innerWidth/innerHeight,.1,2200);camera.position.set(0,12,35);clock=new THREE.Clock();createWorld();createPlayer();setupControls();addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight,false);});if('serviceWorker'in navigator)addEventListener('load',()=>navigator.serviceWorker.register('/sw.js').catch(()=>{}));setTimeout(()=>loading.classList.add('done'),900);animate();}catch(e){console.error(e);errorBox.hidden=false;errorBox.textContent='3D world failed to start. Reload in a recent version of Safari. '+e.message;loading.classList.add('done');}
