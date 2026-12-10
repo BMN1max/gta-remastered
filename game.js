@@ -22,7 +22,7 @@ const asphaltTex=canvasTexture((g,w,h)=>{g.fillStyle='#292d30';g.fillRect(0,0,w,
 asphaltTex.repeat.set(5,5);roadMat.map=asphaltTex;roadMat.needsUpdate=true;
 const stuccoTex=canvasTexture((g,w,h)=>{g.fillStyle='#c6b7a0';g.fillRect(0,0,w,h);for(let i=0;i<9000;i++){const a=Math.random()*.12;g.fillStyle=Math.random()>.5?'rgba(255,255,255,'+a+')':'rgba(55,45,35,'+a+')';g.fillRect(Math.random()*w,Math.random()*h,1+Math.random()*3,1+Math.random()*3);}});
 const buildingMat=mat(0xffffff,.92,0,{map:stuccoTex});
-function addRoad(x,z,w,d){const m=box(scene,w,.12,d,roadMat,x,.02,z,false);m.receiveShadow=true;for(let k=-Math.floor(w/2)+5;k<w/2-4;k+=13)box(scene,4,.018,.16,mat(0xd2c7a8,.9),x+k,.091,z,false);box(scene,w+1,.22,2.2,concrete,x,-.02,z+d/2+1.3,false);box(scene,w+1,.22,2.2,concrete,x,-.02,z-d/2-1.3,false);}
+function addRoad(x,z,w,d){const m=box(scene,w,.12,d,roadMat,x,.02,z,false);m.receiveShadow=true;if(w>=d){for(let k=-w/2+7;k<w/2-5;k+=13)box(scene,4,.018,.16,mat(0xd2c7a8,.9),x+k,.091,z,false);}else{for(let k=-d/2+7;k<d/2-5;k+=13)box(scene,.16,.018,4,mat(0xd2c7a8,.9),x,.091,z+k,false);}box(scene,w+1,.22,2.2,concrete,x,-.02,z+d/2+1.3,false);box(scene,w+1,.22,2.2,concrete,x,-.02,z-d/2-1.3,false);}
 function addBuilding(x,z,w,d,h,style=0){
  const group=new THREE.Group();group.position.set(x,0,z);scene.add(group);
  const palette=[0xd0b99b,0xc2b7a7,0xb7c1bd,0xe1d1b7,0x9dabae,0xbda38b];const wall=mat(palette[style%palette.length],.86,0,{map:stuccoTex});
@@ -68,15 +68,15 @@ function createCar(x,z,color=0x8d2524){
  const trim=mat(0x171c20,.3,.7),chrome=mat(0xb9c2c5,.2,.85),tire=mat(0x111315,.94),windowMat=mat(0x1b3039,.12,.62,{transparent:true,opacity:.9});
  // Lower body, hood, rear deck, cabin and front/rear bumpers.
  box(root,2.08,.62,4.55,paint,0,.88,0);
- box(root,1.94,.32,1.2,paint,0,1.23,-1.56);
- box(root,1.94,.28,1.0,paint,0,1.18,1.72);
+ box(root,1.94,.32,1.2,paint,0,1.23,1.56);
+ box(root,1.94,.28,1.0,paint,0,1.18,-1.72);
  const cabin=box(root,1.68,.86,2.05,windowMat,0,1.68,-.12);
  box(root,1.76,.11,2.12,trim,0,2.11,-.12);
  for(const side of [-1,1]){box(root,.07,.58,1.92,trim,side*.87,1.67,-.12);box(root,.06,.54,.84,glass,side*.91,1.7,-.68);box(root,.06,.54,.82,glass,side*.91,1.7,.48);}
- box(root,1.94,.13,.12,chrome,0,.73,-2.29);box(root,1.94,.13,.12,chrome,0,.73,2.29);
+ box(root,1.94,.13,.12,chrome,0,.73,2.29);box(root,1.94,.13,.12,chrome,0,.73,-2.29);
  for(const side of [-1,1]){
-  box(root,.38,.2,.08,mat(0xf5e8c2,.2,.25,{emissive:0x554222}),side*.69,1.04,-2.3);
-  box(root,.38,.2,.08,mat(0x9b1d16,.35,.2,{emissive:0x250000}),side*.69,1.03,2.3);
+  box(root,.38,.2,.08,mat(0xf5e8c2,.2,.25,{emissive:0x554222}),side*.69,1.04,2.3);
+  box(root,.38,.2,.08,mat(0x9b1d16,.35,.2,{emissive:0x250000}),side*.69,1.03,-2.3);
  }
  const wheels=[];
  for(const sx of [-1,1])for(const sz of [-1.48,1.48]){
@@ -163,7 +163,7 @@ function update(dt){
   const steer=(keys.has('a')||keys.has('arrowleft')?-1:0)+(keys.has('d')||keys.has('arrowright')?1:0)+moveX;
   carSpeed=clamp(carSpeed+throttle*17*dt,-12,34);carSpeed*=Math.pow(.985,dt*60);
   carSteer=THREE.MathUtils.damp(carSteer,clamp(steer,-1,1),7,dt);
-  car.rotation.y-=carSteer*carSpeed*.018*dt;
+  car.rotation.y+=carSteer*carSpeed*.018*dt;
   const dir=forwardVector(car.rotation.y);car.position.addScaledVector(dir,carSpeed*dt);
   car.position.x=clamp(car.position.x,-110,110);car.position.z=clamp(car.position.z,-112,112);
   car.userData.wheels.forEach(w=>{if(w.front)w.pivot.rotation.y=-carSteer*.42;w.pivot.rotation.x-=carSpeed*dt/.39;});
@@ -188,7 +188,7 @@ function update(dt){
  // Third-person chase camera: behind the active character or vehicle, with free yaw/pitch.
  const lookAt=target.position.clone().add(v(0,activeVehicle?1.25:1.55,0));
  const distance=activeVehicle?9.2:6.4,height=activeVehicle?3.3:2.65;
- const offset=v(Math.sin(cameraYaw)*distance, height+cameraPitch*5,Math.cos(cameraYaw)*distance);
+ const offset=v(-Math.sin(cameraYaw)*distance, height+cameraPitch*5,-Math.cos(cameraYaw)*distance);
  const desired=lookAt.clone().add(offset);
  camera.position.lerp(desired,1-Math.exp(-5.5*dt));camera.lookAt(lookAt);
 }
