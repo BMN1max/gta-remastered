@@ -25,3 +25,33 @@ Static hosting: serve the repository root. The Three.js library loads from jsDel
 - Left joystick: move
 - JUMP: jump
 - RESET: return to the starting point
+
+
+## GTA V-inspired world-design checklist
+
+The project uses the broad design principles of a varied, connected open-world state, while keeping its own geography, names, layout, models and art direction.
+
+### Current procedural world additions
+- A dense central city core with mixed-height buildings.
+- Lower-rise residential districts and separate industrial blocks.
+- Coastal beaches and palm-lined shoreline.
+- An inland lake and a winding river with crossing bridges.
+- A long-distance expressway network connecting the city, airport, port and rural areas.
+- A civilian airport with runway, taxiway, apron and hangars.
+- A separate secured airfield compound.
+- A freight-rail corridor and industrial port with container yards, cranes, warehouses and piers.
+- Small rural settlements and roadside service stops.
+- Tree belts and greener outskirts.
+- Existing third-person follow camera, touch joystick, jump and reset controls remain in place.
+
+### Remaining work before this can be called a GTA-scale world
+- Replace procedural placeholder buildings with authored, varied architecture and proper facades/interiors.
+- Build a coherent, surveyed road graph with lane widths, intersections, traffic lights, signs, curbs, sidewalks and collision meshes.
+- Add detailed topography, cliffs, canyons, hills, forest biomes, drainage, coast shaping and beaches.
+- Add a real navigation/radar map and named original districts/points of interest.
+- Add drivable vehicles, traffic AI, pedestrians, public transport, police/emergency services and ambient life.
+- Add mission locations, shops, garages, hospitals, fuel stations, safehouses and enterable interiors.
+- Add world streaming/LOD, occlusion, instancing, baked lighting, optimized mobile assets and save data.
+- Validate on actual iPhone Safari and desktop browsers; no performance or gameplay test is claimed by this source edit.
+
+This is an original early-stage browser prototype, not a reproduction of GTA V's map or proprietary game assets.
