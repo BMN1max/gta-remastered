@@ -146,7 +146,7 @@ function setupWorldMap(){
   }
   function resizeAndPaint(){
     const dpr=Math.min(window.devicePixelRatio||1,2);
-    for(const [canvas,large] of [[miniCanvas,false],[fullCanvas,true]]){const rect=canvas.getBoundingClientRect();if(!rect.width||!rect.height)continue;canvas.width=Math.round(rect.width*dpr);canvas.height=Math.round(rect.height*dpr);const ctx=canvas.getContext('2d');ctx.setTransform(dpr,0,0,dpr,0,0);paint(ctx,rect.width,rect.height,large);}
+    for(const [canvas,large] of [[miniCanvas,false],[fullCanvas,true]]){const rect=canvas.getBoundingClientRect();if(!rect.width||!rect.height)continue;const pixelWidth=Math.round(rect.width*dpr),pixelHeight=Math.round(rect.height*dpr);if(canvas.width!==pixelWidth||canvas.height!==pixelHeight){canvas.width=pixelWidth;canvas.height=pixelHeight;}const ctx=canvas.getContext('2d');ctx.setTransform(dpr,0,0,dpr,0,0);paint(ctx,rect.width,rect.height,large);}
   }
   function toggle(show){mapState.open=show;full.hidden=!show;openBtn.setAttribute('aria-expanded',String(show));if(show)requestAnimationFrame(resizeAndPaint);}
   openBtn.addEventListener('click',()=>toggle(true));closeBtn.addEventListener('click',()=>toggle(false));
