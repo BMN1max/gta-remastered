@@ -69,3 +69,13 @@ This is an original early-stage browser prototype, not a reproduction of GTA V's
 
 ## Visual upgrade status
 The blockout capsule player has been replaced with a textured, rigged human model and animated pedestrian instances. The surrounding city still contains procedural placeholder buildings and vehicles; those need a separate authored-asset replacement pass before the world can be described as GTA V-level realism.
+
+
+## World map and navigation pass
+- Added a live minimap with player heading and position.
+- Added a full-screen world map with named districts, airport, harbour, lake, river and major road connections; open with MAP or the M key.
+- Expanded city streetscape with streetlights, traffic signals, pedestrian crossings, pocket parks, a sports court and a coastal promenade.
+- Map labels and fictional geography are original to this project.
+
+- Added selectable map waypoints with a gold marker, direction line and live straight-line distance readout.
+- The expanded streetscape now includes marked crossings, traffic-signal props, streetlights, pocket parks, a sports court and a coastal promenade.
