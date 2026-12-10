@@ -2,6 +2,7 @@
    Three.js/WebGL, PBR materials, walkable character, drivable car,
    behind-the-player camera, mouse-look and touch-look controls. */
 import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js';
+import { GLTFLoader } from 'https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/loaders/GLTFLoader.js';
 
 const $=s=>document.querySelector(s);
 const canvas=$('#game-canvas'),loading=$('#loading'),errorBox=$('#error');
@@ -46,7 +47,8 @@ function addBuilding(x,z,w,d,h,style=0){
 function palm(x,z,s=1){const g=new THREE.Group();g.position.set(x,0,z);scene.add(g);cylinder(g,.13*s,.22*s,4.4*s,mat(0x806044,.9),0,2.2*s,0,10);for(let i=0;i<9;i++){const leaf=new THREE.Group();leaf.rotation.y=i*Math.PI*2/9;leaf.rotation.z=-.48+Math.sin(i*2)*.08;g.add(leaf);const frond=new THREE.Mesh(new THREE.ConeGeometry(.28*s,3.4*s,7),mat(i%2?0x315e3c:0x47774a,.88));frond.position.set(0,4.35*s,1.55*s);frond.rotation.x=Math.PI/2;frond.rotation.z=Math.PI;leaf.add(frond);}}
 function createPerson(){
  const root=new THREE.Group();scene.add(root);
- const torso=new THREE.Group();root.add(torso);
+ const fallback=new THREE.Group();root.add(fallback);
+ const torso=new THREE.Group();fallback.add(torso);
  box(torso,.76,1.03,.4,shirt,0,1.42,0);
  sphere(torso,.23,skin,0,2.13,0,1,1.12,.94);
  // Neck, ears, nose, hair, eyes and brows add human-scale facial structure.
@@ -57,10 +59,17 @@ function createPerson(){
  const limbs=[];
  for(const side of [-1,1]){
   const arm=new THREE.Group();arm.position.set(side*.48,1.79,0);torso.add(arm);cylinder(arm,.105,.13,.62,skin,0,-.31,0,12);sphere(arm,.12,skin,0,-.66,.01);limbs.push({mesh:arm,phase:side*Math.PI});
-  const leg=new THREE.Group();leg.position.set(side*.2,.92,0);root.add(leg);cylinder(leg,.15,.18,.72,pants,0,-.34,0,12);box(leg,.24,.14,.42,rubber,0,-.77,.09);limbs.push({mesh:leg,phase:side*Math.PI+Math.PI/2});
+  const leg=new THREE.Group();leg.position.set(side*.2,.92,0);fallback.add(leg);cylinder(leg,.15,.18,.72,pants,0,-.34,0,12);box(leg,.24,.14,.42,rubber,0,-.77,.09);limbs.push({mesh:leg,phase:side*Math.PI+Math.PI/2});
  }
  const belt=box(torso,.78,.12,.43,mat(0x282727,.8),0,.95,0);
- root.userData={torso,limbs};root.position.set(-2,0,8);return root;
+ root.userData={torso,limbs,procedural:fallback,mixer:null,idleAction:null,walkAction:null,wasMoving:false};root.position.set(-2,0,8);
+ // Load a rigged CC0 human asset opportunistically; the procedural character remains playable if it fails.
+ new GLTFLoader().load('https://tevy.dev/models/casual-walker/v1/lod0.glb',gltf=>{
+  const avatar=gltf.scene;avatar.scale.setScalar(1);avatar.traverse(n=>{if(n.isMesh){n.castShadow=true;n.receiveShadow=true;}});root.add(avatar);fallback.visible=false;
+  const mixer=new THREE.AnimationMixer(avatar),idle=gltf.animations.find(a=>/idle/i.test(a.name)),walk=gltf.animations.find(a=>/walk/i.test(a.name));
+  root.userData.mixer=mixer;if(idle){root.userData.idleAction=mixer.clipAction(idle);root.userData.idleAction.play();}if(walk)root.userData.walkAction=mixer.clipAction(walk);
+ },undefined,e=>console.warn('Optional character model unavailable; using built-in character.',e));
+ return root;
 }
 function createCar(x,z,color=0x8d2524){
  const root=new THREE.Group();scene.add(root);root.position.set(x,0,z);
@@ -182,6 +191,7 @@ function update(dt){
   if(keys.has('a')||keys.has('arrowleft'))player.rotation.y+=0;
   player.position.x=clamp(player.position.x,-115,115);player.position.z=clamp(player.position.z,-115,115);
   player.userData.limbs.forEach(l=>{l.mesh.rotation.x=moving?Math.sin(performance.now()*.009+l.phase)*.52:0;});
+  const ud=player.userData;if(ud.mixer){if(moving!==ud.wasMoving){const from=ud.wasMoving?ud.walkAction:ud.idleAction,to=moving?ud.walkAction:ud.idleAction;if(to)to.reset().fadeIn(.18).play();if(from)from.fadeOut(.18);ud.wasMoving=moving;}ud.mixer.update(dt);}
   if(player.userData.jump){player.userData.jumpVelocity=player.userData.jump;player.userData.jump=0;}
   if(player.userData.jumpVelocity){player.position.y+=player.userData.jumpVelocity*dt;player.userData.jumpVelocity-=18*dt;if(player.position.y<0){player.position.y=0;player.userData.jumpVelocity=0;}}
  }
