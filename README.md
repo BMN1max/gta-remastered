@@ -79,3 +79,7 @@ The blockout capsule player has been replaced with a textured, rigged human mode
 
 - Added selectable map waypoints with a gold marker, direction line and live straight-line distance readout.
 - The expanded streetscape now includes marked crossings, traffic-signal props, streetlights, pocket parks, a sports court and a coastal promenade.
+
+
+## 2D-only build
+The game now uses a lightweight top-down 2D canvas renderer. It does not load Three.js, WebGL, GLB character models, or remote runtime assets. The main view, minimap and selectable waypoint map are drawn locally in the browser. The RUN button increases movement speed.
