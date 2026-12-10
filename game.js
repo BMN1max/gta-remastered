@@ -102,14 +102,14 @@ function cityStreetscape(){
   }
   // Small urban parks, sports courts and a waterfront promenade.
   const parkMat=mat(0x47764f),pathMat=mat(0xc3b99c),courtMat=mat(0x456b78);
-  for(const [cx,cz] of [[-310,-190],[260,155],[-255,275],[80,-390]]){
+  for(const [cx,cz] of [[-310,-190],[500,160],[-255,420],[80,-500]]){
     box(58,.22,48,parkMat,cx,landHeight(cx,cz)+.12,cz);
     for(let k=-2;k<=2;k++){tree(cx+k*10,cz-14,.72);tree(cx+k*10,cz+14,.72);}
     box(2,.12,42,pathMat,cx,landHeight(cx,cz)+.26,cz);
     box(44,.12,2,pathMat,cx,landHeight(cx,cz)+.26,cz);
   }
-  box(36,.2,22,courtMat,260,landHeight(260,155)+.24,155);
-  for(let x=-17;x<=17;x+=17)box(.25,.04,22,mat(0xe6e2d4),260+x,landHeight(260,155)+.37,155);
+  box(36,.2,22,courtMat,500,landHeight(500,160)+.24,160);
+  for(let x=-17;x<=17;x+=17)box(.25,.04,22,mat(0xe6e2d4),500+x,landHeight(500,160)+.37,160);
   // Coastal promenade with regularly spaced palms and benches.
   for(let i=0;i<22;i++){
     const x=-340+i*31,z=500+Math.sin(i*.2)*5;
@@ -127,6 +127,7 @@ function setupWorldMap(){
     const X=x=>ox+(x+750)*scale,Y=z=>oy+(z+590)*scale;
     ctx.fillStyle='#b4aa83';ctx.beginPath();ctx.moveTo(X(-750),Y(-590));
     for(let a=0;a<=Math.PI*2+.05;a+=.035){const xx=-120+720*Math.cos(a)*(1+.035*Math.sin(a*7)+.018*Math.sin(a*17)),zz=555*Math.sin(a)*(1+.035*Math.sin(a*7)+.018*Math.sin(a*17));ctx.lineTo(X(xx),Y(zz));}ctx.closePath();ctx.fill();
+    ctx.save();ctx.globalAlpha=.24;ctx.fillStyle='#9c9c83';ctx.beginPath();ctx.ellipse(X(-65),Y(-40),250*scale,220*scale,0,0,Math.PI*2);ctx.fill();ctx.fillStyle='#698b73';ctx.beginPath();ctx.ellipse(X(-390),Y(60),185*scale,255*scale,0,0,Math.PI*2);ctx.fill();ctx.fillStyle='#7d8a83';ctx.beginPath();ctx.ellipse(X(350),Y(-300),195*scale,110*scale,0,0,Math.PI*2);ctx.fill();ctx.fillStyle='#c3a276';ctx.beginPath();ctx.ellipse(X(-355),Y(420),115*scale,85*scale,0,0,Math.PI*2);ctx.fill();ctx.fillStyle='#b58d70';ctx.beginPath();ctx.ellipse(X(430),Y(330),135*scale,100*scale,0,0,Math.PI*2);ctx.fill();ctx.restore();
     ctx.fillStyle='#347f91';ctx.beginPath();ctx.ellipse(X(175),Y(-285),112*1.55*scale,112*.72*scale,0,0,Math.PI*2);ctx.fill();
     ctx.strokeStyle='#367f91';ctx.lineWidth=Math.max(2,large?7:2.5);ctx.lineCap='round';ctx.beginPath();const river=[[-530,-390],[-500,-270],[-465,-145],[-420,-20],[-385,100],[-350,235],[-310,385]];river.forEach(([x,z],n)=>n?ctx.lineTo(X(x),Y(z)):ctx.moveTo(X(x),Y(z)));ctx.stroke();
     function roadLine(points,width,color){ctx.strokeStyle=color;ctx.lineWidth=Math.max(width*scale,large?3:1.2);ctx.beginPath();points.forEach(([x,z],n)=>n?ctx.lineTo(X(x),Y(z)):ctx.moveTo(X(x),Y(z)));ctx.stroke();}
