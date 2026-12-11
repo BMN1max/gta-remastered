@@ -120,7 +120,7 @@ function createWorld(){
  // Street trees, palms, parking meters, benches, hydrants and light poles.
  for(const z of [-92,-65,-38,-11,16,43,70,97])for(const side of [-1,1])palm(side*9,z,.78+(Math.abs(z)%3)*.04);
  for(let i=0;i<8;i++){const z=-90+i*25;const pole=cylinder(scene,.07,.09,7,mat(0x3b4141,.6,.5),-5,3.5,z,10);const arm=box(scene,1.5,.08,.08,chrome,-4.3,6.8,z,false);const lamp=box(scene,.48,.12,.36,mat(0xffe2a0,.25,.1,{emissive:0x5b431b}),-3.7,6.75,z,false);}
- for(let i=0;i<7;i++){const x=-80+i*25;box(scene,2.2,.08,.6,mat(0x574a3c,.88),x,.55,17,false);for(const side of [-1,1])cylinder(scene,.035,.04,.65,trim,x+side*.8,.25,17,8);}
+ const streetMetal=mat(0x3b4141,.65,.55);for(let i=0;i<7;i++){const x=-80+i*25;box(scene,2.2,.08,.6,mat(0x574a3c,.88),x,.55,17,false);for(const side of [-1,1])cylinder(scene,.035,.04,.65,streetMetal,x+side*.8,.25,17,8);}
  // Reflective puddles, storm-drain grates and patched asphalt marks.
  for(let i=0;i<34;i++){const x=(Math.sin(i*12.3)*8),z=-100+i*6;const puddle=new THREE.Mesh(new THREE.CircleGeometry(.5+(i%4)*.22,18),mat(0x526d75,.12,.35,{transparent:true,opacity:.68}));puddle.rotation.x=-Math.PI/2;puddle.scale.set(1.8,.55,1);puddle.position.set(x,.105,z);scene.add(puddle);}
  for(let z=-100;z<110;z+=17)box(scene,.55,.025,1.1,mat(0x12191d,.9),-6,.105,z,false);
