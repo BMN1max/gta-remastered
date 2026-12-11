@@ -281,7 +281,7 @@ function addRegionLabel(THREE, scene, name, x, y) {
   scene.add(sprite);
 }
 
-function nearestSpawn(roadFeatures) {
+function nearestSpawn(THREE, roadFeatures) {
   const target = [503.9, 489.7];
   let best = null, bestD = Infinity;
   for (const feature of roadFeatures) {
@@ -312,9 +312,8 @@ function nearestSpawn(roadFeatures) {
 }
 
 export async function createLeonidaWorld(THREE, scene) {
-  const [land, roads, surface, places, labels] = await Promise.all([
-    loadJson('land'), loadJson('roads'), loadJson('surface'),
-    loadJson('places'), loadJson('labels')
+  const [land, roads, surface, places] = await Promise.all([
+    loadJson('land'), loadJson('roads'), loadJson('surface'), loadJson('places')
   ]);
   scene.background = new THREE.Color(0x9bb8c4);
   scene.fog = new THREE.FogExp2(0x9bb8c4, 0.00019);
@@ -352,7 +351,7 @@ export async function createLeonidaWorld(THREE, scene) {
   ];
   for (const region of regions) addRegionLabel(THREE, scene, ...region);
 
-  const spawn = nearestSpawn(roads.features || []);
+  const spawn = nearestSpawn(THREE, roads.features || []);
   const carStart = spawn.position.clone().add(new THREE.Vector3(3.5, 0, 1.2));
   return {
     start: spawn.position,
