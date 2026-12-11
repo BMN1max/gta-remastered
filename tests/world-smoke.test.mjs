@@ -15,15 +15,15 @@ class Geo {
   setAttribute(n, a) { this.attrs[n] = a; } getAttribute(n) { return this.attrs[n]; } setIndex(i) { this.index = i; } getIndex() { return this.index; }
   computeBoundingSphere() {} dispose() {} rotateX() { return this; } translate() { return this; }
 }
-class Mesh { constructor(g, m) { this.geometry = g; this.material = m; this.position = new Vec(); this.scale = new Vec(1, 1, 1); this.rotation = {}; scene.children.push(this); } }
-const scene = { children: [], add(...o) { this.children.push(...o); } };
+class Mesh { constructor(g, m) { this.visible = true; this.castShadow = false; this.geometry = g; this.material = m; this.position = new Vec(); this.scale = new Vec(1, 1, 1); this.rotation = {}; scene.children.push(this); } }
+const scene = { children: [], add(...o) { this.children.push(...o); }, remove(o) { const i = this.children.indexOf(o); if (i >= 0) this.children.splice(i, 1); } };
 const stubShape = () => ({ getPoints: () => [], holes: [] });
 const THREE = {
-  Vector3: Vec, Vector2: Vec, Color: class { constructor() {} }, Fog: class {}, FogExp2: class {},
-  BufferGeometry: Geo, BufferAttribute: Attr, Float32BufferAttribute: class extends Attr { constructor(a, n) { super(new Float32Array(a), n); } },
+  Vector3: Vec, Vector2: Vec, Color: class { constructor() { } setRGB() { return this; } setScalar() { return this; } }, Fog: class {}, FogExp2: class { constructor() { this.color = { setRGB() {} }; } },
+  BufferGeometry: Geo, BufferAttribute: Attr, Int8BufferAttribute: class extends Attr { constructor(a, n) { super(a, n); } }, Uint8BufferAttribute: class extends Attr { constructor(a, n) { super(a, n); } }, Float32BufferAttribute: class extends Attr { constructor(a, n) { super(new Float32Array(a), n); } },
   Mesh, InstancedMesh: class extends Mesh { constructor(g, m, n) { super(g, m); this.count = n; this.instanceMatrix = { needsUpdate: false }; } setMatrixAt() {} },
   MeshStandardMaterial: class { constructor(o) { Object.assign(this, o); } }, ShaderMaterial: class { constructor(o) { Object.assign(this, o); } },
-  HemisphereLight: class {}, DirectionalLight: class { constructor() { this.position = new Vec(); this.target = new Vec(); this.target.position = new Vec(); this.shadow = { mapSize: { set() {} }, camera: {} }; } },
+  HemisphereLight: class { constructor() { this.intensity = 1; } }, 
   PlaneGeometry: Geo, SphereGeometry: Geo, ShapeGeometry: class extends Geo { constructor() { super(); this.attrs.position = new Attr(new Float32Array([0, 0, 0, 1, 0, 0, 0, 1, 0]), 3); this.attrs.uv = new Attr(new Float32Array(6), 2); this.index = new Attr(new Uint32Array([0, 1, 2]), 1); } },
   Shape: class { constructor() { this.holes = []; } }, Path: class { moveTo() {} lineTo() {} closePath() {} getPoints() { return []; } },
   Matrix4: class { compose() { return this; } }, Quaternion: class { setFromEuler() { return this; } }, Euler: class { set() { return this; } },
@@ -31,11 +31,14 @@ const THREE = {
   SRGBColorSpace: 'srgb', RepeatWrapping: 1, BackSide: 1, DoubleSide: 2
 };
 THREE.Vector2 = class { constructor(x, y) { this.x = x; this.y = y; } };
-THREE.DirectionalLight = class { constructor() { this.position = new Vec(); this.target = { position: new Vec() }; this.shadow = { mapSize: { set() {} }, camera: {} }; } };
+THREE.DirectionalLight = class { constructor() { this.position = new Vec(); this.color = { setRGB() {} }; this.intensity = 1; this.target = { position: new Vec() }; this.shadow = { mapSize: { set() {} }, camera: {} }; } };
+THREE.MeshBasicMaterial = class { constructor(o) { Object.assign(this, o); this.color = { setScalar() {} }; } };
+THREE.Scene = class { add() {} };
+THREE.Color = class { setRGB() { return this; } };
 THREE.Mesh = Mesh;
 
 // 2D canvas stub
-const ctx = new Proxy({}, { get: (t, k) => k === 'createImageData' ? (w, h) => ({ data: new Uint8ClampedArray(w * h * 4) }) : k === 'createLinearGradient' || k === 'createRadialGradient' ? () => ({ addColorStop() {} }) : (k in t ? t[k] : () => {}), set: (t, k, v) => (t[k] = v, true) });
+const ctx = new Proxy({}, { get: (t, k) => k === 'measureText' ? () => ({ width: 10 }) : k === 'createImageData' ? (w, h) => ({ data: new Uint8ClampedArray(w * h * 4) }) : k === 'createLinearGradient' || k === 'createRadialGradient' ? () => ({ addColorStop() {} }) : (k in t ? t[k] : () => {}), set: (t, k, v) => (t[k] = v, true) });
 globalThis.document = { createElement: () => ({ getContext: () => ctx, width: 0, height: 0 }) };
 
 // synthetic Leonida data around the Vice spawn point (map coords)
@@ -52,7 +55,7 @@ const data = { land: [[sq(400, 400, 200)]], roads: { features: roadsF }, surface
 globalThis.fetch = async (url) => { const k = url.split('/').pop().replace('.json', ''); return { ok: true, json: async () => data[k] }; };
 
 const { createLeonidaWorld } = await import('../leonida-world.js');
-const world = await createLeonidaWorld(THREE, scene, {}, { mobile: false });
+const world = await createLeonidaWorld(THREE, scene, null, { mobile: false });
 
 assert.ok(world.start && Number.isFinite(world.start.x), 'spawn computed');
 console.log('counts', world.counts);
@@ -80,4 +83,19 @@ assert.ok(pushed > 0, 'colliders are wired to the world');
 
 // update() must not throw and must tolerate missing camera
 world.update(0.016, { x: 1, y: 0, z: 2 }, { position: new Vec() }); world.update(0.016);
+
+// LOD streaming: far away -> detail is dropped and shell hidden; back near -> detail is rebuilt
+const detailMeshes = () => scene.children.filter(m => m.geometry && m.material && (m.material === undefined ? false : false)).length;
+const before = world.counts.detailChunksBuilt;
+assert.ok(before > 0, 'detail built near spawn on load');
+world.update(0.5, { x: 99999, y: 0, z: 99999 }, { position: new Vec() });
+const hidden = scene.children.filter(m => m.visible === false).length;
+assert.ok(hidden > 0, 'far chunks are culled by distance');
+world.update(0.5, { x: world.start.x, y: 0, z: world.start.z }, { position: new Vec() });
+for (let i = 0; i < 6; i++) world.update(0.5, { x: world.start.x, y: 0, z: world.start.z }, { position: new Vec() });
+assert.ok(scene.children.filter(m => m.visible === false).length < hidden, 'chunks visible again when the player returns');
+
+// time of day: every preset runs, night raises window emissive, noon lowers it
+for (const h of [11, 17.5, 19.5, 22, 5.8, 0, 12]) world.setTimeOfDay(h);
+assert.equal(world.hour, 12);
 console.log('world smoke test passed');

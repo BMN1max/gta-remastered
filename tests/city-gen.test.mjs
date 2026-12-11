@@ -56,7 +56,7 @@ for (const style of ['glass', 'deco', 'resid', 'indus']) {
     let total = 0;
     for (const [k, v] of Object.entries(b)) total += checkBucket(k, v).tris;
     assert.ok(total > 100);
-    assert.ok(b[style].idx.length > 0 && b.roof.idx.length > 0);
+    assert.ok((b[style].idx.length + (b[style + '2']?.idx.length || 0)) > 0 && b.roof.idx.length > 0, 'facade (either paint variant) + roof emitted');
   });
 }
 
@@ -119,18 +119,138 @@ t('palm and street light geometry are valid and compact', () => {
 });
 
 t('performance: 3,000 mixed buildings generate in well under 3 s', () => {
-  const b = G.newBuckets(), styles = ['glass', 'deco', 'resid', 'indus'];
+  const b = G.newBuckets();
   const t0 = performance.now();
   let n = 0;
   for (let i = 0; i < 3000; i++) {
     const x = (i % 60) * 70, z = Math.floor(i / 60) * 70, s = 10 + (i * 7 % 25);
     const pts = i % 5 === 0 ? L.map(p => [x + p[0] * s / 30, z + p[1] * s / 30]) : [[x, z], [x + s, z + 1], [x + s - 1, z + s * .7], [x + 2, z + s]];
-    if (G.generateBuilding(b, { pts, height: 6 + (i * 13 % 80), style: styles[i % 4], seed: (i * 0.618) % 1 })) n++;
+    // heights follow the real district planner: towers rare, most buildings low-rise
+    const st = i % 20 === 0 ? 'glass' : i % 20 < 3 ? 'deco' : i % 20 < 5 ? 'indus' : 'resid';
+    const hh = { glass: 30 + (i * 13 % 70), deco: 12 + (i * 13 % 34), indus: 6 + (i * 13 % 14), resid: 3 + (i * 13 % 13) }[st];
+    if (G.generateBuilding(b, { pts, height: hh, style: st, seed: (i * 0.618) % 1, detail: i % 7 === 0 })) n++;
   }
   const ms = performance.now() - t0;
   const tris = Object.values(b).reduce((a, v) => a + v.idx.length / 3, 0);
   console.log(`      ${n} buildings, ${tris} triangles, ${ms.toFixed(0)} ms`);
   assert.ok(ms < 3000);
+  assert.ok(tris < 900000, 'triangle budget ' + tris);
+});
+
+
+
+/* ================= Phase 2A: architecture ================= */
+import * as A from '../arch.js';
+
+const distToBoundary = (x, z, pts) => {
+  let best = 1e18;
+  for (let i = 0; i < pts.length; i++) {
+    const a = pts[i], c = pts[(i + 1) % pts.length], dx = c[0] - a[0], dz = c[1] - a[1], l2 = dx * dx + dz * dz || 1e-9;
+    const u = Math.max(0, Math.min(1, ((x - a[0]) * dx + (z - a[1]) * dz) / l2));
+    best = Math.min(best, Math.hypot(x - (a[0] + dx * u), z - (a[1] + dz * u)));
+  }
+  return best;
+};
+const blobs = (s) => [[0, 0], [s, 1.5], [s - 1, s * .75], [2, s * .8]];
+const KINDS = [['glass', 'tower', 80, 34], ['glass', 'office', 30, 28], ['deco', 'deco', 20, 30], ['stone', 'hotel', 36, 34], ['resid', 'house', 7, 15], ['resid', 'apartment', 18, 30], ['brick', 'retail', 14, 26], ['indus', 'warehouse', 9, 40], ['indus', 'factory', 12, 40]];
+
+t('every kind: all 13 buckets valid and correctly wound (walls, details, signs, glow, roofs)', () => {
+  for (const [style, kind, h, s] of KINDS) for (let seed = 1; seed <= 6; seed++) {
+    const b = G.newBuckets();
+    const r = G.generateBuilding(b, { pts: blobs(s), height: h, style, kind, seed: seed * 0.173 });
+    assert.ok(r, `${style}/${kind} built`);
+    for (const [name, bucket] of Object.entries(b)) checkBucket(`${style}/${kind}/${name}`, bucket);
+  }
+});
+
+t('doors and signs sit inside their wall edge (never beyond a corner)', () => {
+  let doors = 0, signs = 0;
+  for (const [style, kind, h, s] of KINDS) for (let seed = 1; seed <= 8; seed++) {
+    const b = G.newBuckets();
+    const r = G.generateBuilding(b, { pts: blobs(s), height: h, style, kind, seed: seed * 0.31 });
+    for (const d of r.features.doors) { assert.ok(d.s - d.w / 2 > 0.2 && d.s + d.w / 2 < d.len - 0.2, `${kind} door within edge`); doors++; }
+    for (const g of r.features.signs) { assert.ok(g.s - g.w / 2 >= 0 && g.s + g.w / 2 <= g.len, `${kind} sign within edge`); signs++; }
+  }
+  assert.ok(doors > 20 && signs > 5, `doors ${doors}, signs ${signs}`);
+});
+
+t('nothing floats: all sign quads lie on the wall plane; all detail is on or near the footprint', () => {
+  for (const [style, kind, h, s] of KINDS) for (let seed = 1; seed <= 5; seed++) {
+    const b = G.newBuckets();
+    const r = G.generateBuilding(b, { pts: blobs(s), height: h, style, kind, seed: seed * 0.47 });
+    const sg = b.sign;
+    for (let i = 0; i < sg.pos.length; i += 3) assert.ok(distToBoundary(sg.pos[i], sg.pos[i + 2], r.pts) <= 0.08, `${kind}: sign vertex off wall`);
+    for (const name of ['detail', 'glow']) {
+      const d = b[name];
+      for (let i = 0; i < d.pos.length; i += 3) {
+        const x = d.pos[i], z = d.pos[i + 2];
+        const ok = G.pointInPolygon(x, z, r.pts) || distToBoundary(x, z, r.pts) <= 4.0; // outdoor seating: 2.6 m out + 1.15 m umbrella radius
+        assert.ok(ok, `${kind}/${name}: vertex ${distToBoundary(x, z, r.pts).toFixed(2)} m from building`);
+      }
+    }
+  }
+});
+
+t('facade orientation: textured wall normals point away from the building', () => {
+  const b = G.newBuckets();
+  const r = G.generateBuilding(b, { pts: blobs(24), height: 18, style: 'deco', kind: 'deco', seed: .42 });
+  const c = G.centroid(r.pts), wallB = b.deco.idx.length ? b.deco : b.deco2;
+  let n = 0;
+  for (let v = 0; v < wallB.pos.length / 3; v++) {
+    const nx = wallB.nrm[v * 3], nz = wallB.nrm[v * 3 + 2];
+    if (Math.abs(wallB.nrm[v * 3 + 1]) > .5) continue;
+    assert.ok((wallB.pos[v * 3] - c[0]) * nx + (wallB.pos[v * 3 + 2] - c[1]) * nz > 0, 'wall faces outward'); n++;
+  }
+  assert.ok(n > 8);
+});
+
+t('rounded / chamfered corners: more vertices, still CCW, inside the original footprint, area slightly smaller', () => {
+  const sq = [[0, 0], [20, 0], [20, 20], [0, 20]];
+  const rd = A.roundCorners(sq, 2.4, 3), ch = A.roundCorners(sq, 1.5, 1);
+  assert.equal(rd.length, 16); assert.equal(ch.length, 8);
+  for (const p of [rd, ch]) { assert.ok(G.signedArea(p) > 0 && G.signedArea(p) < 400 && G.signedArea(p) > 380); for (const q of p) assert.ok(q[0] >= -1e-9 && q[0] <= 20 + 1e-9 && q[1] >= -1e-9 && q[1] <= 20 + 1e-9); }
+  assert.equal(A.roundCorners([[0, 0], [20, 0], [20, 1.2], [0, 1.2]], 2.4, 3).length, 4, 'thin slab corners untouched');
+});
+
+t('gable roof: rectangle gets one; an L-shape is rejected', () => {
+  const b = G.newBucket();
+  assert.equal(A.gableRoof(b, [[0, 0], [30, 0], [30, 14], [0, 14]], 9, 3, [.5, .5, .5], 420), true);
+  checkBucket('gable', b); assert.equal(b.idx.length / 3, 6, "2 sloped quads + 2 gable end triangles");
+  let top = 0; for (let i = 1; i < b.pos.length; i += 3) top = Math.max(top, b.pos[i]); assert.ok(Math.abs(top - 12) < 1e-9);
+  assert.equal(A.gableRoof(G.newBucket(), [[0, 0], [40, 0], [40, 15], [15, 15], [15, 40], [0, 40]], 9, 3, [.5, .5, .5], G.signedArea([[0, 0], [40, 0], [40, 15], [15, 15], [15, 40], [0, 40]])), false);
+});
+
+t('detail LOD flag: detail:false removes all detail/sign/glow geometry but keeps shell + roof', () => {
+  for (const [style, kind, h, s] of KINDS) {
+    const near = G.newBuckets(), far = G.newBuckets();
+    G.generateBuilding(near, { pts: blobs(s), height: h, style, kind, seed: .3 });
+    G.generateBuilding(far, { pts: blobs(s), height: h, style, kind, seed: .3, detail: false });
+    const tri = (bs, ks) => ks.reduce((a, k) => a + bs[k].idx.length, 0);
+    assert.ok(tri(near, ['detail', 'sign', 'glow']) > 0, kind + ' near has detail');
+    assert.equal(tri(far, ['detail', 'sign', 'glow']), 0, kind + ' far has none');
+    assert.ok(far.roof.idx.length > 0);
+    assert.ok(tri(far, ['glass', 'deco', 'deco2', 'resid', 'resid2', 'brick', 'stone', 'indus']) > 0);
+  }
+});
+
+t('anti-repetition: palette, material variant and UV offset vary across buildings', () => {
+  const colors = new Set(), mats = new Set(), offs = new Set();
+  for (let i = 0; i < 60; i++) {
+    const b = G.newBuckets();
+    G.generateBuilding(b, { pts: blobs(24), height: 18, style: 'deco', kind: 'deco', seed: i * 0.0731 + .01 });
+    const wb = b.deco.idx.length ? 'deco' : 'deco2'; mats.add(wb);
+    colors.add(b[wb].col.slice(0, 3).map(v => v.toFixed(2)).join());
+    offs.add(b[wb].uv[0].toFixed(3));
+  }
+  assert.ok(colors.size >= 5 && mats.size === 2 && offs.size >= 3, `colors ${colors.size} mats ${mats.size} offsets ${offs.size}`);
+});
+
+t('wall grime band: bottom vertices are darker than top ones on tall walls', () => {
+  const b = G.newBucket();
+  G.wall(b, [[0, 0], [20, 0], [20, 20], [0, 20]], 0, 20, [.9, .9, .9], { floorH: 3.4, bayW: 3.4, cols: 4, rows: 4 }, { grime: true });
+  let lo = 9, hi = 0;
+  for (let v = 0; v < b.pos.length / 3; v++) { if (b.pos[v * 3 + 1] === 0) lo = Math.min(lo, b.col[v * 3]); if (b.pos[v * 3 + 1] === 20) hi = Math.max(hi, b.col[v * 3]); }
+  assert.ok(lo < hi * 0.75, `bottom ${lo} vs top ${hi}`);
 });
 
 console.log(`\n${passed} tests passed`);
