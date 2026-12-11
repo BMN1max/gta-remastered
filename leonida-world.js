@@ -353,7 +353,7 @@ export async function createLeonidaWorld(THREE, scene) {
   for (const region of regions) addRegionLabel(THREE, scene, ...region);
 
   const spawn = nearestSpawn(roads.features || []);
-  const carStart = spawn.position.clone().add(new THREE.Vector3(5.2, 0, 2.2));
+  const carStart = spawn.position.clone().add(new THREE.Vector3(3.5, 0, 1.2));
   return {
     start: spawn.position,
     carStart,
