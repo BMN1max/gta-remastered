@@ -15,6 +15,7 @@ const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
 const mat=(color,roughness=.7,metalness=0,extra={})=>new THREE.MeshStandardMaterial({color,roughness,metalness,...extra});
 const v=(x,y,z)=>new THREE.Vector3(x,y,z);
 const roadMat=mat(0x242a2e,.3,.08),concrete=mat(0x9b9a90,.92),skin=mat(0xb77c5d,.72),shirt=mat(0x253b45,.88),pants=mat(0x252b30,.9),rubber=mat(0x101316,.92),glass=mat(0x284552,.16,.48,{transparent:true,opacity:.84});
+const chrome=mat(0xb9c2c5,.2,.85); // Shared chrome material for world props; Safari-safe module scope.
 function box(parent,w,h,d,material,x,y,z,cast=true){const m=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),material);m.position.set(x,y,z);m.castShadow=cast;m.receiveShadow=true;parent.add(m);return m;}
 function sphere(parent,r,material,x,y,z,sx=1,sy=1,sz=1){const m=new THREE.Mesh(new THREE.SphereGeometry(r,18,14),material);m.position.set(x,y,z);m.scale.set(sx,sy,sz);m.castShadow=true;parent.add(m);return m;}
 function cylinder(parent,rt,rb,h,material,x,y,z,segments=12){const m=new THREE.Mesh(new THREE.CylinderGeometry(rt,rb,h,segments),material);m.position.set(x,y,z);m.castShadow=true;parent.add(m);return m;}
