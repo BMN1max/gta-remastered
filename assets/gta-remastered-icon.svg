@@ -1,0 +1,42 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+<defs>
+ <linearGradient id="bg" x2="0" y2="1"><stop stop-color="#24104d"/><stop offset=".48" stop-color="#ed4c9c"/><stop offset="1" stop-color="#ff9a55"/></linearGradient>
+ <linearGradient id="vi" x2="0" y2="1"><stop stop-color="#62d9ff"/><stop offset=".48" stop-color="#b13cff"/><stop offset="1" stop-color="#ff4b9b"/></linearGradient>
+ <linearGradient id="metal" x2="0" y2="1"><stop stop-color="#fff"/><stop offset=".48" stop-color="#c9d3df"/><stop offset="1" stop-color="#748397"/></linearGradient>
+ <linearGradient id="gold" x2="0" y2="1"><stop stop-color="#ffe9a0"/><stop offset="1" stop-color="#b87521"/></linearGradient>
+ <filter id="shadow" x="-30%" y="-30%" width="160%" height="160%"><feGaussianBlur stdDeviation="7"/></filter>
+ <clipPath id="round"><rect width="512" height="512" rx="76"/></clipPath>
+</defs>
+<g clip-path="url(#round)">
+ <rect width="512" height="512" fill="#080b17"/>
+ <rect width="512" height="512" fill="url(#bg)"/>
+ <circle cx="260" cy="205" r="125" fill="#ffcf9a" opacity=".28"/>
+ <path d="M0 300 L48 264 77 280 105 235 138 275 167 250 194 278 228 245 258 276 295 239 324 275 359 250 391 278 430 240 466 274 512 246V410H0Z" fill="#33204b" opacity=".72"/>
+ <g fill="#182038">
+  <path d="M0 300h42v105H0zm48-54h34v159H48zm42 30h50v129H90zm57-65h38v194h-38zm47 48h48v146h-48zm58-80h45v226h-45zm54 58h40v168h-40zm49-40h51v208h-51zm59 48h42v160h-42zm50-66h42v226h-42z"/>
+  <path d="M0 388h512v124H0z" fill="#101624"/>
+ </g>
+ <g fill="#ffb6db" opacity=".7">
+  <path d="M58 266h5v10h-5zm16 0h5v10h-5zm-16 18h5v10h-5zm-16 0h5v10h-5zm111-38h5v11h-5zm16 0h5v11h-5zm-16 20h5v11h-5zm78 30h5v10h-5zm16 0h5v10h-5zm74-58h5v10h-5zm16 0h5v10h-5zm65 17h5v10h-5zm16 0h5v10h-5z"/>
+ </g>
+ <g fill="#101522">
+  <path d="M30 270c35-67 50-90 91-112-15 24-29 45-43 72 25-20 43-28 69-32-28 19-49 39-69 64l-8 52H56l-4-45z"/>
+  <path d="M450 252c-27-56-42-78-77-100 12 22 24 40 34 62-21-16-37-23-59-27 24 16 41 33 57 54l7 47h13z"/>
+  <path d="M72 286h8v112h-8zm369-18h8v130h-8z"/>
+ </g>
+ <g fill="#0b1220" opacity=".95">
+  <path d="M110 388c12-26 43-42 87-42h108c37 0 68 13 91 42l19 26H91z"/>
+  <path d="M164 356h162l34 30H132z" fill="#263b55"/>
+  <path d="M175 359h65v22h-83zm76 0h68l25 22h-93z" fill="#9bd8f1" opacity=".75"/>
+  <circle cx="158" cy="413" r="18" fill="#070a11"/><circle cx="365" cy="413" r="18" fill="#070a11"/>
+  <circle cx="158" cy="413" r="8" fill="#7f9bb3"/><circle cx="365" cy="413" r="8" fill="#7f9bb3"/>
+ </g>
+ <path d="M0 436h512v76H0z" fill="#080b15" opacity=".72"/>
+ <text x="256" y="112" text-anchor="middle" font-family="Arial Black,Arial,sans-serif" font-weight="900" font-size="38" letter-spacing="7" fill="#fff" stroke="#171322" stroke-width="5" paint-order="stroke">OPEN WORLD</text>
+ <text x="250" y="322" text-anchor="middle" font-family="Arial Black,Arial,sans-serif" font-weight="900" font-size="142" letter-spacing="-10" fill="#080b17" stroke="#080b17" stroke-width="18" paint-order="stroke">GTVI</text>
+ <text x="250" y="315" text-anchor="middle" font-family="Arial Black,Arial,sans-serif" font-weight="900" font-size="142" letter-spacing="-10" fill="url(#metal)" stroke="#fff" stroke-width="1.5" paint-order="stroke">GT</text>
+ <text x="381" y="315" text-anchor="middle" font-family="Arial Black,Arial,sans-serif" font-weight="900" font-size="142" letter-spacing="-10" fill="url(#vi)" stroke="#fff" stroke-width="1.5" paint-order="stroke">VI</text>
+ <rect x="80" y="344" width="352" height="57" rx="9" fill="#090d18" stroke="url(#gold)" stroke-width="4"/>
+ <text x="256" y="383" text-anchor="middle" font-family="Arial Black,Arial,sans-serif" font-weight="900" font-size="35" letter-spacing="7" fill="url(#gold)">REMASTERED</text>
+ <rect x="8" y="8" width="496" height="496" rx="70" fill="none" stroke="#ff68c5" stroke-width="7"/>
+</g></svg>
