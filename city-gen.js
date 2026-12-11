@@ -398,6 +398,27 @@ export function createCollisionGrid(cell = 48) {
       }
       return false;
     },
+    /* First building edge crossed by the segment (x0,z0)->(x1,z1). Returns t in [0,1] or null.
+       Used for camera collision. */
+    raycast(x0, z0, x1, z1) {
+      const len = Math.hypot(x1 - x0, z1 - z0), steps = Math.max(1, Math.ceil(len / (cell / 2)));
+      const ids = new Set();
+      for (let i = 0; i <= steps; i++) for (const id of candidates(x0 + (x1 - x0) * i / steps, z0 + (z1 - z0) * i / steps, 1)) ids.add(id);
+      const rx = x1 - x0, rz = z1 - z0;
+      let best = null;
+      for (const id of ids) {
+        const p = polys[id].pts;
+        for (let i = 0; i < p.length; i++) {
+          const a = p[i], c = p[(i + 1) % p.length], sx = c[0] - a[0], sz = c[1] - a[1];
+          const den = rx * sz - rz * sx;
+          if (Math.abs(den) < 1e-12) continue;
+          const qx = a[0] - x0, qz = a[1] - z0;
+          const t = (qx * sz - qz * sx) / den, u = (qx * rz - qz * rx) / den;
+          if (t >= 0 && t <= 1 && u >= 0 && u <= 1 && (best === null || t < best)) best = t;
+        }
+      }
+      return best;
+    },
     /* Pushes a circle (x, z, r) out of any footprint. Returns {x, z, hit}. */
     resolve(x, z, r) {
       let hit = false;

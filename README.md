@@ -57,3 +57,8 @@ Tests: `npm test` (geometry winding, indices, collision, generation speed, end-t
 
 ## Phase 2A (architecture & paintwork)
 See `PHASE2A.md` for the file list, feature summary, tests and limitations. Press **N** in game to cycle time of day.
+
+## Phase 2B (characters, switching, movement, camera)
+See `AUDIT.md`, `ASSETS.md` and `assets/characters/README.md`.
+Controls — desktop: WASD move, Shift sprint, Space jump, mouse look (click to capture), E enter/exit vehicle, **Tab / Q / 1 / 2 switch protagonist**, N time of day.
+Mobile: joystick (edge = sprint), drag to look, JUMP, DRIVE/EXIT, SWITCH.

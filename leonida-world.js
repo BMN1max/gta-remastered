@@ -524,6 +524,7 @@ export async function createLeonidaWorld(THREE, scene, renderer = null, options 
     },
     bounds: WORLD_LIMITS,
     collide: (x, z, r) => grid.resolve(x, z, r),
+    raycast: (x0, z0, x1, z1) => grid.raycast(x0, z0, x1, z1),
     setTimeOfDay,
     get hour() { return hour; },
     update(dt, focus, camera) {

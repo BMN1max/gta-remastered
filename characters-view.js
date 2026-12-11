@@ -1,0 +1,84 @@
+/* GTA Remastered — character rendering: GLB loading, skeletal animation blending, animation LOD.
+   Needs THREE and GLTFLoader (injected, like the world module). Not unit-testable without a GPU;
+   the maths it uses (weights, stride scale) lives in movement.js and is tested. */
+import { locomotionWeights, remapWeights, strideScale } from './movement.js';
+import { STAND_IN_MODEL } from './roster.js';
+
+const CLIP_PATTERNS = {
+  idle: /idle|stand/i, walk: /walk/i, run: /(^|[^a-z])(run|jog)/i, sprint: /sprint|fast.?run/i,
+  jump: /jump/i, fall: /fall|air/i, turn: /turn/i
+};
+
+export function createCharacterView(THREE, GLTFLoader, def) {
+  const view = { id: def.id, root: new THREE.Group(), source: 'loading', mixer: null, actions: {}, avail: {}, limbs: [], lodClock: 0 };
+  view.root.name = def.id;
+
+  const load = url => new Promise((res, rej) => new GLTFLoader().load(url, res, undefined, rej));
+
+  function attach(gltf, url) {
+    const avatar = gltf.scene;
+    avatar.traverse(n => { if (n.isMesh) { n.castShadow = true; n.receiveShadow = true; n.frustumCulled = true; } });
+    const box = new THREE.Box3().setFromObject(avatar), h = box.max.y - box.min.y;
+    if (h > 0.1) avatar.scale.setScalar(def.height / h);            // normalise to the character's real height
+    view.root.add(avatar);
+    view.mixer = new THREE.AnimationMixer(avatar);
+    for (const [name, rx] of Object.entries(CLIP_PATTERNS)) {
+      const clip = gltf.animations.find(a => rx.test(a.name));
+      if (!clip) continue;
+      const action = view.mixer.clipAction(clip);
+      action.enabled = true; action.setEffectiveWeight(0); action.play();
+      view.actions[name] = action; view.avail[name] = true;
+    }
+    view.source = url === def.model ? 'authored' : 'stand-in';
+    console.info(`[characters] ${def.id}: ${view.source} model (${Object.keys(view.actions).join(', ') || 'no clips'})`);
+  }
+
+  function placeholder() {
+    // Last resort so the game stays playable. This is NOT a finished character; see ASSETS.md.
+    const g = new THREE.Group(), m = c => new THREE.MeshStandardMaterial({ color: c, roughness: 0.8 });
+    const part = (geo, c, x, y, z) => { const mesh = new THREE.Mesh(geo, m(c)); mesh.position.set(x, y, z); mesh.castShadow = true; g.add(mesh); return mesh; };
+    part(new THREE.BoxGeometry(0.5, 0.7, 0.28), 0x4a5560, 0, 1.25, 0);
+    part(new THREE.SphereGeometry(0.15, 12, 10), 0xb98d72, 0, 1.78, 0);
+    for (const s of [-1, 1]) {
+      const leg = new THREE.Group(); leg.position.set(s * 0.12, 0.9, 0); g.add(leg);
+      const l = new THREE.Mesh(new THREE.CylinderGeometry(0.08, 0.09, 0.85, 8), m(0x2c3036)); l.position.y = -0.42; leg.add(l); view.limbs.push({ node: leg, phase: s * Math.PI });
+    }
+    g.scale.setScalar(def.height / 1.9);
+    view.root.add(g); view.source = 'placeholder';
+    console.warn(`[characters] ${def.id}: no model found (${def.model}). Using a PLACEHOLDER mannequin — add the GLB per ASSETS.md.`);
+  }
+
+  (async () => {
+    for (const url of [def.model, STAND_IN_MODEL]) {
+      try { attach(await load(url), url); return; } catch (e) { /* try next source */ }
+    }
+    placeholder();
+  })();
+
+  /* motor: movement.js state; distance: metres from the camera (animation LOD). */
+  view.update = (dt, motor, distance = 0) => {
+    view.root.position.set(motor.x, motor.y, motor.z);
+    view.root.rotation.y = motor.yaw;
+    if (distance > 120) return;                                      // too far to matter
+    view.lodClock += dt;
+    if (distance > 40 && view.lodClock < 1 / 15) return;             // 15 Hz animation beyond 40 m
+    const step = view.lodClock; view.lodClock = 0;
+    if (view.mixer) {
+      let w = remapWeights(locomotionWeights(motor.speed), view.avail);
+      const air = !motor.grounded && (view.actions.jump || view.actions.fall);
+      for (const k of ['idle', 'walk', 'run', 'sprint']) {
+        const a = view.actions[k]; if (!a) continue;
+        const target = air ? 0 : w[k];
+        a.setEffectiveWeight(a.getEffectiveWeight() + (target - a.getEffectiveWeight()) * Math.min(1, step * 12));
+        const ref = view.avail[k] ? k : (k === 'sprint' || k === 'run') && view.avail.walk ? 'walk' : k;
+        a.setEffectiveTimeScale(strideScale(k, motor.speed, { ...def.clipSpeeds, [k]: def.clipSpeeds?.[view.avail[k] ? k : ref] }));
+      }
+      for (const k of ['jump', 'fall', 'turn']) { const a = view.actions[k]; if (!a) continue; const on = (k === 'turn' ? motor.state === 'turn' : air && (k === 'jump') === (motor.vy > 0)); a.setEffectiveWeight(a.getEffectiveWeight() + ((on ? 1 : 0) - a.getEffectiveWeight()) * Math.min(1, step * 14)); }
+      view.mixer.update(step);
+    } else if (view.limbs.length) {
+      const swing = Math.min(1, motor.speed / 4.4) * 0.6;
+      view.limbs.forEach(l => { l.node.rotation.x = Math.sin(performance.now() * 0.009 * (0.5 + motor.speed / 4) + l.phase) * swing; });
+    }
+  };
+  return view;
+}
