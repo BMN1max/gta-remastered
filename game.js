@@ -3,6 +3,7 @@
    behind-the-player camera, mouse-look and touch-look controls. */
 import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js';
 import { GLTFLoader } from 'https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/loaders/GLTFLoader.js';
+import { createLeonidaWorld } from './leonida-world.js';
 
 const $=s=>document.querySelector(s);
 const canvas=$('#game-canvas'),loading=$('#loading'),errorBox=$('#error');
@@ -11,6 +12,7 @@ let player,car,activeVehicle=false,moveX=0,moveY=0,sprint=false;
 let cameraYaw=0,cameraPitch=.18,mouseDown=false,lastTouch=null;
 let carSpeed=0,carSteer=0,keys=new Set(),lastFrame=0;
 const colliders=[],worldObjects=[];
+let worldBounds={minX:-1370,maxX:410,minZ:-1260,maxZ:1240};
 const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
 const mat=(color,roughness=.7,metalness=0,extra={})=>new THREE.MeshStandardMaterial({color,roughness,metalness,...extra});
 const v=(x,y,z)=>new THREE.Vector3(x,y,z);
@@ -98,44 +100,17 @@ function createCar(x,z,color=0x8d2524){
  }
  root.userData={paint,wheels};return root;
 }
-function createWorld(){
- scene=new THREE.Scene();scene.background=new THREE.Color(0x9eb8c3);scene.fog=new THREE.FogExp2(0x9eb8c3,.00145);
- const hemi=new THREE.HemisphereLight(0xe5f2ff,0x655548,1.6);scene.add(hemi);
- const sun=new THREE.DirectionalLight(0xffe1bd,3.1);sun.position.set(-90,150,85);sun.castShadow=true;sun.shadow.mapSize.set(2048,2048);sun.shadow.camera.left=-100;sun.shadow.camera.right=100;sun.shadow.camera.top=100;sun.shadow.camera.bottom=-100;sun.shadow.bias=-.0002;scene.add(sun);
- const ground=box(scene,520,.5,520,mat(0x6f7963,.98),0,-.38,0,false);
- const wetRoad=new THREE.MeshStandardMaterial({color:0xffffff,roughness:.28,metalness:.16,map:asphaltTex});
- // A straight, broad Vice City-inspired boulevard with intersecting side streets.
- box(scene,220,.08,220,mat(0x777a6a,.98),0,-.12,0,false);
- addRoad(0,0,22,230);addRoad(0,0,230,22);
- addRoad(-48,0,12,230);addRoad(48,0,12,230);
- addRoad(0,-52,230,12);addRoad(0,52,230,12);
- // Sidewalk tiles, curb cuts, lane markings and crosswalks.
- for(let z=-105;z<=105;z+=13){for(const side of [-1,1]){box(scene,.15,.03,4,mat(0xe4dfd2,.85),side*3.6,.1,z,false);}}
- for(let n=-8;n<=8;n++){box(scene,1.15,.025,5.5,mat(0xe2ddc9,.8),n*1.55,.095,-10,false);box(scene,1.15,.025,5.5,mat(0xe2ddc9,.8),n*1.55,.095,10,false);}
- // Buildings are placed around the street canyon; one corner has a taller glass tower.
- for(let i=0;i<8;i++){const z=-91+i*26;addBuilding(-22,z,15,19,8+(i%3)*2,i%5);addBuilding(22,z,15,19,9+(i%4)*2,(i+2)%5);}
- addBuilding(-67,-60,27,34,34,2);addBuilding(68,62,30,35,48,4);addBuilding(-67,62,29,32,26,3);addBuilding(68,-62,28,34,31,1);
- // Tower glass curtain wall with vertical fins and rooftop plant.
- const tower=scene.children.find(o=>o.position?.x===68&&o.position?.z===62);
- if(tower){for(let y=4;y<46;y+=4)for(let x=-13;x<=13;x+=4)box(tower,.08,.04,.08,chrome,x,y,17.6,false);}
- // Street trees, palms, parking meters, benches, hydrants and light poles.
- for(const z of [-92,-65,-38,-11,16,43,70,97])for(const side of [-1,1])palm(side*9,z,.78+(Math.abs(z)%3)*.04);
- for(let i=0;i<8;i++){const z=-90+i*25;const pole=cylinder(scene,.07,.09,7,mat(0x3b4141,.6,.5),-5,3.5,z,10);const arm=box(scene,1.5,.08,.08,chrome,-4.3,6.8,z,false);const lamp=box(scene,.48,.12,.36,mat(0xffe2a0,.25,.1,{emissive:0x5b431b}),-3.7,6.75,z,false);}
- const streetMetal=mat(0x3b4141,.65,.55);for(let i=0;i<7;i++){const x=-80+i*25;box(scene,2.2,.08,.6,mat(0x574a3c,.88),x,.55,17,false);for(const side of [-1,1])cylinder(scene,.035,.04,.65,streetMetal,x+side*.8,.25,17,8);}
- // Reflective puddles, storm-drain grates and patched asphalt marks.
- for(let i=0;i<34;i++){const x=(Math.sin(i*12.3)*8),z=-100+i*6;const puddle=new THREE.Mesh(new THREE.CircleGeometry(.5+(i%4)*.22,18),mat(0x526d75,.12,.35,{transparent:true,opacity:.68}));puddle.rotation.x=-Math.PI/2;puddle.scale.set(1.8,.55,1);puddle.position.set(x,.105,z);scene.add(puddle);}
- for(let z=-100;z<110;z+=17)box(scene,.55,.025,1.1,mat(0x12191d,.9),-6,.105,z,false);
- // Storefront awnings and signs.
- const signColors=[0x9b4138,0x1e5664,0xc18b39,0x315c49];
- for(let i=0;i<6;i++){const side=i%2?1:-1,z=-78+Math.floor(i/2)*48;box(scene,8,.38,.5,mat(signColors[i%4],.62),side*14,3.1,z,false);box(scene,8,.08,1.3,mat(0xd5c4a5,.9),side*14,2.78,z+.7,false);}
- // Distant skyline gives the street a believable urban horizon.
- for(let i=0;i<28;i++){const a=i*Math.PI*2/28,r=125+(i%4)*13,x=Math.cos(a)*r,z=Math.sin(a)*r;addBuilding(x,z,10+(i%3)*4,10+(i%4)*3,18+(i*17)%62,i%5);}
- // Waterline and sandy promenade beyond the city edge.
- const ocean=new THREE.Mesh(new THREE.PlaneGeometry(900,900),mat(0x246d83,.24,.2));ocean.rotation.x=-Math.PI/2;ocean.position.set(0,-.5,-360);scene.add(ocean);
- for(let i=0;i<20;i++)palm(-190+i*20,-170,.8+(i%4)*.08);
- player=createPerson();car=createCar(3,3,0x8b2420);
- const parked=createCar(-8,-32,0x243b50);parked.rotation.y=.05;
- const parked2=createCar(8,75,0xc1b9a4);parked2.rotation.y=Math.PI;
+async function createWorld(){
+ scene=new THREE.Scene();
+ const world=await createLeonidaWorld(THREE,scene);
+ worldBounds=world.bounds;
+ player=createPerson();
+ player.position.copy(world.start);
+ car=createCar(world.carStart.x,world.carStart.z,0x8b2420);
+ car.rotation.y=world.carYaw;
+ camera.position.copy(world.start.clone().add(v(0,3.2,-8)));
+ camera.lookAt(world.start.clone().add(v(0,1.5,0)));
+ console.info('Leonida world ready',world.counts);
 }
 function resize(){if(!renderer)return;const w=innerWidth,h=innerHeight;renderer.setSize(w,h,false);camera.aspect=w/h;camera.updateProjectionMatrix();}
 function forwardVector(yaw){return v(Math.sin(yaw),0,Math.cos(yaw));}
@@ -175,7 +150,7 @@ function update(dt){
   carSteer=THREE.MathUtils.damp(carSteer,clamp(steer,-1,1),7,dt);
   car.rotation.y+=carSteer*carSpeed*.018*dt;
   const dir=forwardVector(car.rotation.y);car.position.addScaledVector(dir,carSpeed*dt);
-  car.position.x=clamp(car.position.x,-110,110);car.position.z=clamp(car.position.z,-112,112);
+  car.position.x=clamp(car.position.x,worldBounds.minX,worldBounds.maxX);car.position.z=clamp(car.position.z,worldBounds.minZ,worldBounds.maxZ);
   car.userData.wheels.forEach(w=>{if(w.front)w.pivot.rotation.y=-carSteer*.42;w.pivot.rotation.x-=carSpeed*dt/.39;});
   player.position.set(car.position.x,0,car.position.z);
  }else{
@@ -190,7 +165,7 @@ function update(dt){
   if(keys.has('w')||keys.has('arrowup')){player.position.addScaledVector(forward,4.4*dt);player.rotation.y=cameraYaw;}
   if(keys.has('s')||keys.has('arrowdown')){player.position.addScaledVector(forward,-3.4*dt);player.rotation.y=cameraYaw+Math.PI;}
   if(keys.has('a')||keys.has('arrowleft'))player.rotation.y+=0;
-  player.position.x=clamp(player.position.x,-115,115);player.position.z=clamp(player.position.z,-115,115);
+  player.position.x=clamp(player.position.x,worldBounds.minX,worldBounds.maxX);player.position.z=clamp(player.position.z,worldBounds.minZ,worldBounds.maxZ);
   player.userData.limbs.forEach(l=>{l.mesh.rotation.x=moving?Math.sin(performance.now()*.009+l.phase)*.52:0;});
   const ud=player.userData;if(ud.mixer){if(moving!==ud.wasMoving){const from=ud.wasMoving?ud.walkAction:ud.idleAction,to=moving?ud.walkAction:ud.idleAction;if(to)to.reset().fadeIn(.18).play();if(from)from.fadeOut(.18);ud.wasMoving=moving;}ud.mixer.update(dt);}
   if(player.userData.jump){player.userData.jumpVelocity=player.userData.jump;player.userData.jump=0;}
@@ -206,15 +181,17 @@ function update(dt){
 function animate(t){
  requestAnimationFrame(animate);const dt=Math.min((t-lastFrame)/1000||0,.04);lastFrame=t;update(dt);renderer.render(scene,camera);
 }
-function start(){
+async function start(){
  try{
   renderer=new THREE.WebGLRenderer({canvas,antialias:true,alpha:false,powerPreference:'high-performance'});
   renderer.setPixelRatio(Math.min(devicePixelRatio||1,1.5));renderer.setSize(innerWidth,innerHeight,false);
   renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;
   renderer.outputColorSpace=THREE.SRGBColorSpace;renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.05;
-  camera=new THREE.PerspectiveCamera(68,innerWidth/innerHeight,.1,1200);camera.position.set(0,4,16);
-  clock=new THREE.Clock();createWorld();setupInput();updateVehicleButton();addEventListener('resize',resize);
-  if('serviceWorker'in navigator)addEventListener('load',()=>navigator.serviceWorker.register('/sw.js').catch(()=>{}));
+  camera=new THREE.PerspectiveCamera(68,innerWidth/innerHeight,.1,5000);camera.position.set(0,4,16);
+  clock=new THREE.Clock();
+  if('serviceWorker'in navigator){try{await navigator.serviceWorker.register('/sw.js');await navigator.serviceWorker.ready;}catch(e){console.warn('Offline map cache unavailable.',e);}}
+  const loadingNote=loading.querySelector('small');if(loadingNote)loadingNote.textContent='Loading Leonida roads, coastline and city blocks…';
+  await createWorld();setupInput();updateVehicleButton();addEventListener('resize',resize);
   loading.classList.add('done');requestAnimationFrame(animate);
  }catch(e){console.error(e);errorBox.hidden=false;errorBox.textContent='3D prototype could not start: '+e.message;loading.classList.add('done');}
 }
