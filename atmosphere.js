@@ -17,6 +17,8 @@ const FRAG = `
 uniform vec3 sunDir;
 uniform float time;
 uniform float cloudiness;
+uniform float dayness;
+uniform float warm;
 varying vec3 vDir;
 float h21(vec2 p){ return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
 float vnoise(vec2 p){
@@ -41,6 +43,13 @@ void main(){
     c = mix(c, cc, cov * .88);
   }
   if (d.y < 0.) c = mix(horizon, vec3(.30,.50,.58), clamp(-d.y * 5., 0., 1.));
+  // sunset / sunrise: warm band hugging the horizon on the sun side
+  float hz = exp(-abs(d.y) * 7.0);
+  c += vec3(.95, .42, .18) * warm * hz * (.25 + .75 * pow(max(dot(normalize(d.xz + 1e-4), normalize(sunDir.xz + 1e-4)), 0.), 3.));
+  vec3 nightSky = mix(vec3(.025,.035,.07), vec3(.01,.015,.035), smoothstep(0., .8, h));
+  nightSky += vec3(.05,.06,.09) * hz;
+  if (d.y > 0.) { vec2 sp = floor(d.xz / (d.y + .25) * 160.); nightSky += vec3(.9,.95,1.) * step(.9972, h21(sp)) * smoothstep(.05, .3, d.y); }
+  c = mix(nightSky, c, dayness);
   gl_FragColor = vec4(c, 1.);
   #include <tonemapping_fragment>
   #include <colorspace_fragment>
@@ -49,7 +58,7 @@ void main(){
 export function createSky(THREE, cloudiness = 0.4) {
   const mat = new THREE.ShaderMaterial({
     vertexShader: VERT, fragmentShader: FRAG,
-    uniforms: { sunDir: { value: new THREE.Vector3(...SUN_DIR).normalize() }, time: { value: 0 }, cloudiness: { value: cloudiness } },
+    uniforms: { sunDir: { value: new THREE.Vector3(...SUN_DIR).normalize() }, time: { value: 0 }, cloudiness: { value: cloudiness }, dayness: { value: 1 }, warm: { value: 0 } },
     side: THREE.BackSide, depthWrite: false, depthTest: true, fog: false
   });
   const mesh = new THREE.Mesh(new THREE.SphereGeometry(1, 32, 16), mat);

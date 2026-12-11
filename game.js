@@ -8,7 +8,7 @@ import { createLeonidaWorld } from './leonida-world.js';
 const $=s=>document.querySelector(s);
 const canvas=$('#game-canvas'),loading=$('#loading'),errorBox=$('#error');
 let renderer,scene,camera,clock;
-let world,player,car,activeVehicle=false,moveX=0,moveY=0,sprint=false;
+let timeIdx=0,world,player,car,activeVehicle=false,moveX=0,moveY=0,sprint=false;
 let cameraYaw=0,cameraPitch=.18,mouseDown=false,lastTouch=null;
 let carSpeed=0,carSteer=0,keys=new Set(),lastFrame=0;
 const colliders=[],worldObjects=[];
@@ -122,7 +122,7 @@ function setupInput(){
  joy.addEventListener('pointermove',e=>{if(e.pointerId===pointer)joyMove(e);});
  const joyEnd=e=>{if(e.pointerId===pointer){pointer=null;moveX=moveY=0;stick.style.transform='translate(0,0)';}};
  joy.addEventListener('pointerup',joyEnd);joy.addEventListener('pointercancel',joyEnd);
- addEventListener('keydown',e=>{keys.add(e.key.toLowerCase());if(e.key.toLowerCase()==='e')toggleVehicle();});
+ addEventListener('keydown',e=>{keys.add(e.key.toLowerCase());if(e.key.toLowerCase()==='e')toggleVehicle();if(e.key.toLowerCase()==='n'&&world){const H=[11,17.5,19.5,22,5.8];timeIdx=(timeIdx+1)%H.length;world.setTimeOfDay(H[timeIdx]);}});
  addEventListener('keyup',e=>keys.delete(e.key.toLowerCase()));addEventListener('blur',()=>keys.clear());
  $('#vehicle-btn').addEventListener('click',toggleVehicle);
 

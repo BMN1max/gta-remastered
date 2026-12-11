@@ -1,221 +1,49 @@
-/* GTA Remastered — procedural city geometry (pure JS, no Three.js dependency).
-   Everything here outputs plain arrays ("buckets") that leonida-world.js turns into
-   BufferGeometry. Keeping it dependency-free means it can be unit-tested in Node
-   (see tests/city-gen.test.mjs).
+/* GTA Remastered — procedural city generator (pure JS, no Three.js dependency).
+   Geometry primitives live in geom.js, architectural detail in arch.js; this file composes
+   them into districts and also holds roads, instanced props and collision. Unit-tested in Node.
 
-   Coordinates: footprints are [x, z] pairs in world metres. Y is up.
-   Footprints are normalised to counter-clockwise order in the (x, z) plane,
-   for which the outward edge normal is (dz, -dx). */
-
-export const hash2 = (x, y) => {
-  const n = Math.sin(x * 127.1 + y * 311.7) * 43758.5453123;
-  return n - Math.floor(n);
-};
-
-/* ---------- 2D polygon helpers ---------- */
-
-export function signedArea(p) {
-  let a = 0;
-  for (let i = 0; i < p.length; i++) {
-    const q = p[(i + 1) % p.length];
-    a += p[i][0] * q[1] - q[0] * p[i][1];
-  }
-  return a / 2;
-}
-
-export function centroid(p) {
-  let x = 0, z = 0;
-  for (const q of p) { x += q[0]; z += q[1]; }
-  return [x / p.length, z / p.length];
-}
-
-export function pointInPolygon(x, z, p) {
-  let inside = false;
-  for (let i = 0, j = p.length - 1; i < p.length; j = i++) {
-    const xi = p[i][0], zi = p[i][1], xj = p[j][0], zj = p[j][1];
-    if ((zi > z) !== (zj > z) && x < ((xj - xi) * (z - zi)) / (zj - zi) + xi) inside = !inside;
-  }
-  return inside;
-}
-
-export function cleanRing(ring, minDist = 0.4) {
-  const out = [];
-  for (const p of ring) {
-    const l = out[out.length - 1];
-    if (!l || Math.hypot(p[0] - l[0], p[1] - l[1]) >= minDist) out.push([p[0], p[1]]);
-  }
-  while (out.length > 1 && Math.hypot(out[0][0] - out[out.length - 1][0], out[0][1] - out[out.length - 1][1]) < minDist) out.pop();
-  return out;
-}
-
-/* Douglas–Peucker on a closed ring (keeps ear clipping affordable). */
-export function simplifyRing(ring, tol) {
-  if (ring.length <= 6) return ring;
-  const keep = new Array(ring.length).fill(false);
-  keep[0] = keep[ring.length - 1] = true;
-  const stack = [[0, ring.length - 1]];
-  while (stack.length) {
-    const [s, e] = stack.pop();
-    const a = ring[s], b = ring[e];
-    const dx = b[0] - a[0], dz = b[1] - a[1], len = Math.hypot(dx, dz) || 1e-9;
-    let maxD = 0, idx = -1;
-    for (let i = s + 1; i < e; i++) {
-      const d = Math.abs((ring[i][0] - a[0]) * dz - (ring[i][1] - a[1]) * dx) / len;
-      if (d > maxD) { maxD = d; idx = i; }
-    }
-    if (maxD > tol && idx > 0) { keep[idx] = true; stack.push([s, idx], [idx, e]); }
-  }
-  const out = ring.filter((_, i) => keep[i]);
-  return out.length >= 3 ? out : ring;
-}
-
-/* Ear clipping for a simple CCW polygon. Returns flat [i, j, k, ...]. */
-export function triangulate(pts) {
-  const n = pts.length;
-  if (n < 3) return [];
-  const idx = Array.from({ length: n }, (_, i) => i), out = [];
-  const cross = (a, b, c) => (b[0] - a[0]) * (c[1] - a[1]) - (b[1] - a[1]) * (c[0] - a[0]);
-  const inTri = (p, a, b, c) => cross(a, b, p) >= -1e-9 && cross(b, c, p) >= -1e-9 && cross(c, a, p) >= -1e-9;
-  let guard = 0;
-  while (idx.length > 3 && guard++ < n * n) {
-    let clipped = false;
-    for (let i = 0; i < idx.length; i++) {
-      const ia = idx[(i + idx.length - 1) % idx.length], ib = idx[i], ic = idx[(i + 1) % idx.length];
-      const a = pts[ia], b = pts[ib], c = pts[ic];
-      if (cross(a, b, c) <= 1e-9) continue;
-      let ok = true;
-      for (const j of idx) {
-        if (j === ia || j === ib || j === ic) continue;
-        if (inTri(pts[j], a, b, c)) { ok = false; break; }
-      }
-      if (!ok) continue;
-      out.push(ia, ib, ic); idx.splice(i, 1); clipped = true; break;
-    }
-    if (!clipped) { out.push(idx[idx.length - 1], idx[0], idx[1]); idx.splice(0, 1); }
-  }
-  if (idx.length === 3) out.push(idx[0], idx[1], idx[2]);
-  return out;
-}
-
-const scalePts = (pts, c, s) => pts.map(p => [c[0] + (p[0] - c[0]) * s, c[1] + (p[1] - c[1]) * s]);
-
-/* ---------- geometry buckets ---------- */
-
-export const newBucket = () => ({ pos: [], nrm: [], uv: [], col: [], idx: [] });
-
-/* Emit a planar 3- or 4-vertex face; winding is corrected to match the declared normal n. */
-function face(b, v, n, uv, c) {
-  const base = b.pos.length / 3;
-  for (let i = 0; i < v.length; i++) {
-    b.pos.push(v[i][0], v[i][1], v[i][2]);
-    b.nrm.push(n[0], n[1], n[2]);
-    b.uv.push(uv ? uv[i][0] : 0, uv ? uv[i][1] : 0);
-    b.col.push(c[0], c[1], c[2]);
-  }
-  // Winding is corrected per triangle so even twisted quads (sharp road bends) never face the wrong way.
-  for (let i = 1; i < v.length - 1; i++) {
-    const p0 = v[0], p1 = v[i], p2 = v[i + 1];
-    const ux = p1[0] - p0[0], uy = p1[1] - p0[1], uz = p1[2] - p0[2];
-    const vx = p2[0] - p0[0], vy = p2[1] - p0[1], vz = p2[2] - p0[2];
-    const cx = uy * vz - uz * vy, cy = uz * vx - ux * vz, cz = ux * vy - uy * vx;
-    if (cx * n[0] + cy * n[1] + cz * n[2] >= 0) b.idx.push(base, base + i, base + i + 1);
-    else b.idx.push(base, base + i + 1, base + i);
-  }
-}
-
-const edgeNormal = (a, b) => {
-  const dx = b[0] - a[0], dz = b[1] - a[1], l = Math.hypot(dx, dz) || 1e-9;
-  return [dz / l, 0, -dx / l, l];
-};
-
-/* Textured facade wall. One texture tile = cols bays x rows floors, so windows never get cut mid-cell. */
-function wall(b, pts, y0, y1, color, tex) {
-  for (let i = 0; i < pts.length; i++) {
-    const a = pts[i], c = pts[(i + 1) % pts.length];
-    const [nx, , nz, len] = edgeNormal(a, c);
-    if (len < 0.3) continue;
-    let uv = null;
-    if (tex) {
-      const bays = Math.max(1, Math.round(len / tex.bayW));
-      const floors = Math.max(1, Math.round((y1 - y0) / tex.floorH));
-      const u1 = bays / tex.cols, v1 = floors / tex.rows;
-      // u runs from far end to near end so the texture is not mirrored when seen from outside
-      uv = [[u1, 0], [0, 0], [0, v1], [u1, v1]];
-    }
-    face(b, [[a[0], y0, a[1]], [c[0], y0, c[1]], [c[0], y1, c[1]], [a[0], y1, a[1]]], [nx, 0, nz], uv, color);
-  }
-}
-
-function flatRoof(b, pts, y, color) {
-  const t = triangulate(pts);
-  for (let i = 0; i < t.length; i += 3) {
-    const A = pts[t[i]], B = pts[t[i + 1]], C = pts[t[i + 2]];
-    face(b, [[A[0], y, A[1]], [B[0], y, B[1]], [C[0], y, C[1]]], [0, 1, 0], null, color);
-  }
-}
-
-function parapet(b, pts, y, h, t, color) {
-  const top = color.map(v => Math.min(1, v * 1.15));
-  for (let i = 0; i < pts.length; i++) {
-    const a = pts[i], c = pts[(i + 1) % pts.length];
-    const [nx, , nz, len] = edgeNormal(a, c);
-    if (len < 0.5) continue;
-    const ai = [a[0] - nx * t, a[1] - nz * t], ci = [c[0] - nx * t, c[1] - nz * t];
-    face(b, [[a[0], y, a[1]], [c[0], y, c[1]], [c[0], y + h, c[1]], [a[0], y + h, a[1]]], [nx, 0, nz], null, color);
-    face(b, [[a[0], y + h, a[1]], [c[0], y + h, c[1]], [ci[0], y + h, ci[1]], [ai[0], y + h, ai[1]]], [0, 1, 0], null, top);
-    face(b, [[ai[0], y + h, ai[1]], [ci[0], y + h, ci[1]], [ci[0], y, ci[1]], [ai[0], y, ai[1]]], [-nx, 0, -nz], null, color);
-  }
-}
-
-function hipRoof(b, pts, y, rise, color) {
-  const c = centroid(pts), apex = [c[0], y + rise, c[1]];
-  for (let i = 0; i < pts.length; i++) {
-    const a = pts[i], d = pts[(i + 1) % pts.length];
-    const [nx, , nz, len] = edgeNormal(a, d);
-    if (len < 0.3) continue;
-    const e1 = [d[0] - a[0], 0, d[1] - a[1]], e2 = [apex[0] - a[0], rise, apex[1] - a[1]];
-    let n = [e1[1] * e2[2] - e1[2] * e2[1], e1[2] * e2[0] - e1[0] * e2[2], e1[0] * e2[1] - e1[1] * e2[0]];
-    if (n[0] * nx + n[2] * nz < 0) n = n.map(v => -v);
-    const nl = Math.hypot(n[0], n[1], n[2]) || 1;
-    face(b, [[a[0], y, a[1]], [d[0], y, d[1]], apex], [n[0] / nl, n[1] / nl, n[2] / nl], null, color);
-  }
-}
-
-/* Simple rotated box (4 sides + top), used for AC units, bulkheads, poles. */
-export function addBox(b, cx, y0, cz, sx, sy, sz, yaw, color) {
-  const cs = Math.cos(yaw), sn = Math.sin(yaw), hx = sx / 2, hz = sz / 2;
-  const loc = [[-hx, -hz], [hx, -hz], [hx, hz], [-hx, hz]];
-  const pts = loc.map(([x, z]) => [cx + x * cs - z * sn, cz + x * sn + z * cs]);
-  // rotation by yaw preserves CCW order
-  wall(b, pts, y0, y0 + sy, color, null);
-  flatRoof(b, pts, y0 + sy, color.map(v => Math.min(1, v * 1.12)));
-}
-
-/* ---------- building generator ---------- */
+   Footprints are [x, z] world metres, normalised CCW in the (x, z) plane (outward normal (dz, -dx)). */
+import {
+  hash2, signedArea, centroid, pointInPolygon, cleanRing, simplifyRing, scalePts, newBucket,
+  face, wall, flatRoof, parapet, hipRoof, addBox
+} from './geom.js';
+import * as A from './arch.js';
+export * from './geom.js';
 
 const STYLE = {
-  glass: { floorH: 3.8, bayW: 3.0, cols: 4, rows: 4 },
-  deco: { floorH: 3.4, bayW: 3.4, cols: 4, rows: 4 },
-  resid: { floorH: 3.1, bayW: 3.4, cols: 4, rows: 4 },
-  indus: { floorH: 5.5, bayW: 6.0, cols: 4, rows: 4 }
+  glass: { floorH: 3.8, bayW: 3.0, cols: 4, rows: 4, sill: .3 },
+  deco: { floorH: 3.4, bayW: 3.4, cols: 4, rows: 4, sill: .3 },
+  resid: { floorH: 3.1, bayW: 3.4, cols: 4, rows: 4, sill: .28 },
+  brick: { floorH: 3.3, bayW: 3.4, cols: 4, rows: 4, sill: .28 },
+  stone: { floorH: 3.8, bayW: 3.4, cols: 4, rows: 4, sill: .25 },
+  indus: { floorH: 5.5, bayW: 6.0, cols: 4, rows: 4, sill: .5 }
 };
 const SHOP = { floorH: 4.2, bayW: 3.4, cols: 4, rows: 1 };
 
+/* Miami-leaning palettes: whites, creams, pastel pink, turquoise, mint, butter, peach, sky. */
 const WALL_PALETTE = {
   glass: [[.9, .95, 1], [.8, .9, .95], [.95, .95, .95], [.75, .85, .9], [.86, .92, .9]],
-  deco: [[.98, .82, .74], [.8, .93, .87], [.98, .88, .92], [.99, .95, .8], [.78, .88, .96], [.97, .97, .95]],
-  resid: [[.95, .9, .8], [.88, .8, .7], [.92, .92, .88], [.82, .64, .52], [.78, .85, .8], [.96, .86, .62]],
+  deco: [[.98, .82, .76], [.78, .94, .9], [.98, .88, .93], [.99, .95, .78], [.78, .88, .98], [.97, .97, .95], [.62, .9, .88], [.99, .86, .7]],
+  resid: [[.95, .9, .8], [.9, .82, .72], [.92, .92, .88], [.84, .66, .54], [.78, .86, .82], [.96, .86, .62], [.98, .96, .92]],
+  brick: [[.9, .78, .7], [.82, .66, .58], [.74, .6, .54]],
+  stone: [[.95, .93, .88], [.88, .86, .8], [.92, .9, .84]],
   indus: [[.72, .74, .74], [.64, .68, .72], [.78, .72, .64], [.58, .63, .58]]
 };
 const ROOF_TAR = [[.3, .31, .32], [.36, .36, .35], [.27, .29, .3]];
 const ROOF_LIGHT = [[.64, .64, .62], [.7, .68, .64]];
 const ROOF_TILE = [[.62, .3, .2], [.55, .28, .2], [.5, .36, .3]];
+const ROOF_METAL = [[.55, .58, .6], [.5, .42, .38], [.42, .5, .46]];
+const AWN = [[.7, .2, .18], [.12, .5, .55], [.85, .62, .15], [.2, .32, .5], [.8, .35, .5]];
+const NEON = [[1, .25, .6], [.1, 1, .9], [1, .7, .15], [.55, .35, 1]];
+export const SIGN_CELLS = 16;
 
-export const BUCKET_NAMES = ['glass', 'deco', 'resid', 'indus', 'shop', 'roof'];
+export const BUCKET_NAMES = ['glass', 'deco', 'deco2', 'resid', 'resid2', 'indus', 'brick', 'stone', 'shop', 'roof', 'detail', 'sign', 'glow'];
+export const DETAIL_BUCKETS = ['detail', 'sign', 'glow'];
 export const newBuckets = () => Object.fromEntries(BUCKET_NAMES.map(n => [n, newBucket()]));
 
-/* fp: { pts:[[x,z]...] (world metres), height, style, seed }
-   Returns { pts, area, height } for collision / props, or null if the footprint is unusable. */
+/* fp: { pts, height, style, kind?, seed, lod? }
+   kinds: tower | office | deco | hotel | house | apartment | retail | warehouse | factory | gas
+   Returns { pts, area, height, features } for collision / props / tests, or null. */
 export function generateBuilding(buckets, fp) {
   let pts = cleanRing(fp.pts, 0.4);
   if (pts.length > 24) pts = simplifyRing(pts, 0.7);
@@ -226,74 +54,188 @@ export function generateBuilding(buckets, fp) {
   if (area < 14) return null;
 
   const style = STYLE[fp.style] ? fp.style : 'resid';
+  const kind = fp.kind || (style === 'indus' ? 'warehouse' : style === 'glass' ? 'tower' : style === 'deco' ? 'deco' : 'apartment');
   const S = STYLE[style], seed = fp.seed ?? 0.5;
-  const r1 = hash2(seed * 91.7, 3.1), r2 = hash2(seed * 17.3, 8.9), r3 = hash2(seed * 53.1, 1.7);
+  const R = k => hash2(seed * 91.7 + k * 13.1, 3.1 + k);
   const pal = WALL_PALETTE[style];
-  const color = pal[Math.floor(r1 * pal.length) % pal.length];
+  const tint = 0.94 + R(9) * 0.1;
+  const color = pal[Math.floor(R(1) * pal.length) % pal.length].map(v => Math.min(1, v * tint));
+  const trim = color.map(v => Math.min(1, v * 0.9 + .1));
+  const variantB = R(4) < 0.5;
+  const facadeName = style === 'deco' ? (variantB ? 'deco2' : 'deco') : style === 'resid' ? (variantB ? 'resid2' : 'resid') : style;
+
+  // corner treatment changes the silhouette itself
+  if (kind === 'deco' || kind === 'hotel') pts = A.roundCorners(pts, 2.4, 3);
+  else if (kind === 'tower' || kind === 'office') pts = A.roundCorners(pts, 1.5, 1);
+  area = signedArea(pts);
+  const c = centroid(pts);
+
   const floors = Math.max(1, Math.round(fp.height / S.floorH));
   const H = floors * S.floorH;
-  const c = centroid(pts);
-  const facade = buckets[style], shop = buckets.shop, roof = buckets.roof;
-  const tex = S;
-  const hasShop = H > 6 && (style === 'glass' || style === 'deco' || (style === 'resid' && r2 < 0.35));
+  const facade = buckets[facadeName], shop = buckets.shop, roof = buckets.roof, D = buckets.detail, SG = buckets.sign, GL = buckets.glow;
+  const house = kind === 'house';
+  const hasShop = H > 6 && (kind === 'tower' || kind === 'office' || kind === 'deco' || kind === 'hotel' || kind === 'retail' || (kind === 'apartment' && R(2) < 0.3));
   const shopH = hasShop ? SHOP.floorH : 0;
-  const roofColor = style === 'indus' ? ROOF_LIGHT[Math.floor(r3 * 2) % 2] : ROOF_TAR[Math.floor(r3 * 3) % 3];
-  const white = [1, 1, 1];
+  const roofColor = style === 'indus' ? ROOF_LIGHT[Math.floor(R(3) * 2) % 2] : ROOF_TAR[Math.floor(R(3) * 3) % 3];
+  const features = { doors: [], signs: [], awnings: 0, balconies: 0, fins: 0, props: 0, fireEscapes: 0, ledges: 0 };
+  const detail = fp.detail !== false;   // false = distant building: shell, cornices and roof only
+  const wopt = { plain: roof, uOff: Math.floor(R(5) * 4), vOff: Math.floor(R(6) * 4), grime: true };
 
   const emitWalls = (p, y0, y1) => {
-    if (shopH && y0 === 0) {
-      wall(shop, p, 0, shopH, white, SHOP);
-      wall(facade, p, shopH, y1, color, tex);
-    } else wall(facade, p, y0, y1, color, tex);
+    if (shopH && y0 === 0) { wall(shop, p, 0, shopH, [1, 1, 1], SHOP, { plain: roof, uOff: Math.floor(R(7) * 4), grime: true }); wall(facade, p, shopH, y1, color, S, wopt); }
+    else wall(facade, p, y0, y1, color, S, y0 === 0 ? wopt : { ...wopt, grime: false });
   };
 
-  const equipment = (p, y, count, seedOff) => {
-    const cc = centroid(p), inner = scalePts(p, cc, 0.75);
-    let minX = 1e9, maxX = -1e9, minZ = 1e9, maxZ = -1e9;
-    for (const q of inner) { minX = Math.min(minX, q[0]); maxX = Math.max(maxX, q[0]); minZ = Math.min(minZ, q[1]); maxZ = Math.max(maxZ, q[1]); }
-    for (let i = 0, tries = 0; i < count && tries < count * 6; tries++) {
-      const x = minX + hash2(seed * 31 + i + tries * 0.37, seedOff) * (maxX - minX);
-      const z = minZ + hash2(seed * 47 + i + tries * 0.71, seedOff + 4) * (maxZ - minZ);
-      if (!pointInPolygon(x, z, inner)) continue;
-      const kind = hash2(x * 0.7, z * 0.7);
-      const yaw = hash2(x, z) * Math.PI;
-      if (kind < 0.55) addBox(roof, x, y, z, 2.2, 1.0, 1.6, yaw, [.62, .64, .64]);
-      else if (kind < 0.85) addBox(roof, x, y, z, 1.4, 1.8, 1.4, yaw, [.5, .52, .55]);
-      else addBox(roof, x, y, z, 3.0, 2.6, 3.0, yaw, [.72, .7, .66]);
-      i++;
+  /* ---- facade detail for one stack of wall (polygon p between ya and yb) ---- */
+  const dressFacade = (p, ya, yb) => {
+    const nFloors = Math.max(1, Math.round((yb - ya) / S.floorH)), fh = (yb - ya) / nFloors;
+    let balconyBudget = (kind === 'tower' && R(8) < 0.5) || kind === 'hotel' || (kind === 'apartment' && area >= 260) ? 28 : 0;
+    const lowrise = nFloors <= 5;
+    for (let i = 0; i < p.length; i++) {
+      const f = A.frame(p[i], p[(i + 1) % p.length]);
+      if (f.len < S.bayW * 1.4) continue;
+      const bays = Math.max(1, Math.round(f.len / S.bayW)), bw = f.len / bays;
+      if (style === 'glass') {
+        for (let k = 1; k < nFloors; k++) A.ledgeEdge(D, f, ya + k * fh - .06, .12, .1, [.82, .84, .87]);
+        features.ledges += nFloors - 1;
+      } else if (style === 'deco' || style === 'stone') {
+        features.ledges++;
+      }
+      // sills / eyebrows on low and mid-rise: each window is aligned to the texture bay centre
+      if (lowrise && style !== 'glass' && style !== 'indus' && bays * nFloors <= 36) {
+        for (let k = 0; k < bays; k++) for (let fl = 0; fl < nFloors; fl++) {
+          const s = (k + .5) * bw, y = ya + fl * fh + S.sill * fh;
+          A.eBox(D, f, s, 0, y - .08, bw * .38 + .35, .08, .24, trim);
+          if (style === 'deco') A.eBox(D, f, s, 0, y + .5 * fh + .08, bw * .38 + .5, .06, .34, trim);
+        }
+      }
+      if (balconyBudget > 0 && nFloors >= 3 && i % 2 === 0) {
+        for (let fl = 1; fl < nFloors && balconyBudget > 0; fl++) for (let k = 0; k < bays && balconyBudget > 0; k += 2) {
+          A.balcony(D, f, (k + .5) * bw, ya + fl * fh, bw * .78, trim); balconyBudget--; features.balconies++;
+        }
+      }
+    }
+    if (style === 'glass') features.fins += A.fins(D, p, ya, yb, S.bayW, .14, .1, [.78, .8, .84]);
+    else if (style === 'deco' || style === 'stone') features.fins += A.fins(D, p, ya, yb, S.bayW, .22, .3, trim);
+  };
+
+  /* ---- ground level: entrance, shopfronts, awnings, signs, street props ---- */
+  const groundLevel = () => {
+    const fr = pts.map((a, i) => A.frame(a, pts[(i + 1) % pts.length]));
+    let ent = -1, best = 0;
+    fr.forEach((f, i) => { if (f.len > best) { best = f.len; ent = i; } });
+    if (best < 5) return;
+    const ef = fr[ent], ebays = Math.max(1, Math.round(ef.len / S.bayW)), ebw = ef.len / ebays;
+    const sDoor = (Math.floor(ebays / 2) + .5) * ebw, dw = house ? 1.1 : 1.9;
+    A.entrance(D, ef, sDoor, dw, { columns: style === 'deco' || style === 'stone', canopy: !house, frame: house ? [.95, .94, .9] : undefined });
+    features.doors.push({ edge: ent, s: sDoor, w: dw, len: ef.len });
+    A.wallLight(GL, ef, sDoor - dw / 2 - .55, 2.5); A.wallLight(GL, ef, sDoor + dw / 2 + .55, 2.5);
+    if (house) {
+      // porch roof + posts and a garage door on the opposite side of the same edge
+      A.eBox(D, ef, sDoor, 0, 2.7, 3.2, .16, 1.7, roofColor.map(v => v * 1.2));
+      for (const sd of [-1, 1]) A.eBox(D, ef, sDoor + sd * 1.5, 1.45, 0, .14, 2.7, .14, [.95, .94, .9]);
+      const gs = sDoor < ef.len / 2 ? Math.min(ef.len - 1.6, sDoor + 4.2) : Math.max(1.6, sDoor - 4.2);
+      if (ef.len > 9) { A.eBox(D, ef, gs, 0, 0, 2.7, 2.2, .1, [.84, .84, .82]); for (let g = 1; g < 4; g++) A.eBox(D, ef, gs, .09, g * .55, 2.7, .03, .03, [.6, .6, .6]); features.garage = true; }
+      // low fence with a gate gap at the door
+      const fs0 = [0.8, ef.len - .8];
+      for (let k = 0; k < 2; k++) { const a0 = k ? sDoor + 1.2 : fs0[0], b0 = k ? fs0[1] : sDoor - 1.2; if (b0 - a0 < 1) continue; A.eBox(D, ef, (a0 + b0) / 2, 2.4, .35, b0 - a0, .9, .05, [.96, .96, .94]); A.eBox(D, ef, (a0 + b0) / 2, 2.4, .95, b0 - a0, .05, .05, [.96, .96, .94]); }
+    } else {
+      A.bin(D, ef, ef.len * .1); A.electricalBox(D, ef, ef.len * .9); features.props += 2;
+      A.camera(D, ef, ef.len - .6, 3.5);
+      A.planter(D, ...A.at(ef, sDoor - dw / 2 - 1.3, .8), [.95, .3, .5]); A.planter(D, ...A.at(ef, sDoor + dw / 2 + 1.3, .8), [.98, .75, .2]);
+      features.props += 2;
+    }
+    if (hasShop) {
+      let awn = 0, sgn = 0;
+      for (let i = 0; i < fr.length; i++) {
+        const f = fr[i]; if (f.len < 6) continue;
+        const bays = Math.max(1, Math.round(f.len / SHOP.bayW)), bw = f.len / bays;
+        for (let k = 0; k < bays; k++) {
+          const s = (k + .5) * bw;
+          if (i === ent && Math.abs(s - sDoor) < dw / 2 + 1.2) continue;
+          if (awn < 8 && hash2(seed * 77 + i, k) < .5) { A.awning(D, f, s, bw * .9, 3.0, AWN[(k + i) % AWN.length]); awn++; features.awnings++; }
+          if (sgn < 3 && k % 2 === 0 && hash2(seed * 33 + i, k * 1.7) < .45 && bw * .92 >= 2.4) {
+            const w = Math.min(3.0, bw * .92), cell = Math.floor(hash2(seed * 5 + k, i) * SIGN_CELLS);
+            A.signQuad(SG, f, s, w, w / 4, 3.2, cell); sgn++; features.signs.push({ edge: i, s, w, len: f.len });
+          }
+        }
+        if ((style === 'deco' || style === 'brick') && f.len > 8 && features.props < 6 && hash2(seed * 9, i) < .45) {
+          A.seating(D, f, f.len * (.3 + hash2(i, seed) * .4), 2.6, AWN[(i + 2) % AWN.length]); features.props++;
+        }
+      }
+    }
+    if (area > 600 && (kind === 'tower' || kind === 'office' || kind === 'hotel')) {
+      const sec = fr.findIndex((f, i) => i !== ent && f.len > 8);
+      if (sec >= 0) { const f = fr[sec]; A.eBox(D, f, f.len / 2, 0, 0, 5.2, 3.2, .1, [.08, .09, .1]); A.eBox(D, f, f.len / 2, 0, 3.2, 5.6, .35, .3, [.95, .8, .1]); features.parking = true; }
     }
   };
 
-  const tall = style !== 'indus' && H >= 42 && area >= 260 && pointInPolygon(c[0], c[1], pts);
+  /* ---- roofs & silhouette ---- */
+  const crownCap = (p, y) => {
+    flatRoof(roof, p, y, roofColor); parapet(roof, p, y, .8, .22, roofColor);
+    A.ledge(roof, p, y - .45, .45, .3, trim);   // cornice under the parapet
+  };
+
+  const tall = (style === 'glass' || style === 'deco' || style === 'stone') && H >= 42 && area >= 260 && pointInPolygon(c[0], c[1], pts);
   if (tall) {
     const podiumH = Math.max(shopH + S.floorH, Math.round(Math.min(H * 0.22, S.floorH * 3) / S.floorH) * S.floorH);
     const towerTop = Math.round(H * (style === 'deco' ? 0.84 : 0.92) / S.floorH) * S.floorH;
     const tower = scalePts(pts, c, 0.82), crown = scalePts(pts, c, style === 'deco' ? 0.58 : 0.5);
     emitWalls(pts, 0, podiumH);
-    flatRoof(roof, pts, podiumH, roofColor);
-    parapet(roof, pts, podiumH, 0.9, 0.25, roofColor);
-    equipment(pts, podiumH, 2, 1);
-    wall(facade, tower, podiumH, towerTop, color, tex);
-    flatRoof(roof, tower, towerTop, roofColor);
-    wall(facade, crown, towerTop, H, color, tex);
-    flatRoof(roof, crown, H, roofColor);
-    parapet(roof, crown, H, 0.8, 0.2, roofColor);
-    equipment(crown, H, 2, 7);
-    if (H > 80) addBox(roof, c[0], H, c[1], 0.3, 18, 0.3, 0, [.75, .75, .78]);
+    flatRoof(roof, pts, podiumH, roofColor); parapet(roof, pts, podiumH, 1.0, .25, roofColor);
+    if (style !== 'indus') A.ledge(roof, pts, podiumH - .5, .5, .4, trim);
+    if (detail) A.railingLoop(D, pts, podiumH);                       // rooftop terrace
+    if (detail) { const tf = A.frame(pts[0], pts[1]), tp = A.at(tf, tf.len * .5, -3); if (tf.len > 8 && pointInPolygon(tp[0], tp[1], pts)) A.seating(D, tf, tf.len * .5, -3, AWN[Math.floor(R(11) * 5)]); }
+    A.rooftop(roof, pts, podiumH, seed, 2);
+    wall(facade, tower, podiumH, towerTop, color, S, { ...wopt, grime: false });
+    flatRoof(roof, tower, towerTop, roofColor); A.ledge(roof, tower, towerTop - .4, .4, .25, trim);
+    wall(facade, crown, towerTop, H, color, S, { ...wopt, grime: false });
+    crownCap(crown, H);
+    A.rooftop(roof, crown, H, seed + 1, 3, { tanks: false });
+    if (H > 80) addBox(roof, c[0], H, c[1], .3, 18, .3, 0, [.75, .75, .78]);
+    if (detail && style === 'deco') for (let i = 0; i < crown.length; i++) { const f = A.frame(crown[i], crown[(i + 1) % crown.length]); if (f.len > 2) A.eBox(GL, f, f.len / 2, .02, H - 1.2, f.len * .9, .14, .1, NEON[Math.floor(R(12) * 4)]); }
+    // decorate podium + tower + crown
+    if (detail) { groundLevel(); dressFacade(pts, shopH || 0, podiumH); dressFacade(tower, podiumH, towerTop); }
   } else {
     emitWalls(pts, 0, H);
-    const hip = style === 'resid' && area < 260 && H <= 10 && r3 < 0.7;
-    if (hip) {
-      const rise = Math.min(3.2, Math.sqrt(area) * 0.18);
-      hipRoof(roof, pts, H, rise, ROOF_TILE[Math.floor(r1 * 3) % 3]);
+    if (style !== 'indus') { A.ledge(roof, pts, 0, .6, .14, darken3(trim)); }                // plinth
+    if (detail) { groundLevel(); if (style !== 'indus') dressFacade(pts, shopH || 0, H); }
+    if (kind === 'warehouse' || kind === 'factory') {
+      const rise = Math.min(3.2, Math.sqrt(area) * .06 + 1);
+      const ok = A.gableRoof(roof, pts, H, rise, ROOF_METAL[Math.floor(R(3) * 3) % 3], area);
+      if (!ok) { flatRoof(roof, pts, H, roofColor); parapet(roof, pts, H, .8, .22, roofColor); }
+      A.rooftop(roof, pts, H + (ok ? rise : 0), seed, ok ? 0 : 3);
+      // loading bays along the longest edge
+      const fr = pts.map((a, i) => A.frame(a, pts[(i + 1) % pts.length]));
+      const lf = fr.reduce((m, f) => f.len > m.len ? f : m, fr[0]);
+      const bays = detail ? Math.min(6, Math.floor(lf.len / 9)) : 0;
+      for (let k = 0; k < bays; k++) {
+        const s = (k + .5) * lf.len / bays;
+        A.eBox(D, lf, s, 0, 0, 3.4, 3.8, .12, [.38, .42, .45]);
+        for (let g = 1; g < 7; g++) A.eBox(D, lf, s, .11, g * .55, 3.4, .04, .03, [.28, .3, .32]);
+        A.eBox(D, lf, s, 0, 4.0, 3.9, .25, .6, [.9, .8, .12]);
+        for (const sd of [-1, 1]) A.eBox(D, lf, s + sd * 2.3, 1.0, 0, .2, 1.0, .2, [.95, .8, .1]);
+        features.props++;
+      }
+      if (detail && lf.len > 12) A.signQuad(SG, lf, lf.len * .5, 4.0, 1.0, 5.0, 12 + (Math.floor(R(14) * 4)));
+      if (kind === 'factory') { A.prism(roof, c[0], H, c[1], 1.0, 14, 10, [.62, .55, .5], [.3, .3, .3]); A.prism(roof, c[0] + 6, 0, c[1], 3.2, H + 6, 12, [.75, .76, .74], [.5, .5, .5]); }
+    } else if (house && area < 260 && H <= 10) {
+      hipRoof(roof, pts, H, Math.min(3.2, Math.sqrt(area) * .18), ROOF_TILE[Math.floor(R(1) * 3) % 3]);
+      A.ledge(roof, pts, H - .35, .35, .45, trim);                                             // eaves
     } else {
-      flatRoof(roof, pts, H, roofColor);
-      parapet(roof, pts, H, 0.8, 0.22, roofColor);
-      equipment(pts, H, Math.min(6, 1 + Math.floor(area / 350)), 3);
+      crownCap(pts, H);
+      A.rooftop(roof, pts, H, seed, Math.min(6, 1 + Math.floor(area / 350)));
+      if (detail && style === 'brick' && floors >= 3) {
+        const fr = pts.map((a, i) => A.frame(a, pts[(i + 1) % pts.length]));
+        const cand = fr.findIndex((f, i) => i !== 0 && f.len > 5);
+        if (cand >= 0) { A.fireEscape(D, fr[cand], fr[cand].len * .5, shopH || 0, floors - 1, S.floorH); features.fireEscapes++; }
+      }
+      if (detail && style === 'deco') for (let i = 0; i < pts.length; i++) { const f = A.frame(pts[i], pts[(i + 1) % pts.length]); if (f.len > 4) A.eBox(GL, f, f.len / 2, .02, H - .55, f.len * .94, .12, .1, NEON[(Math.floor(R(12) * 4) + i) % 4]); }
     }
   }
-  return { pts, area, height: H };
+  return { pts, area, height: H, kind, style, features };
 }
+const darken3 = c => c.map(v => v * .8);
 
 /* ---------- roads: smooth ribbons with continuous v coordinate ---------- */
 

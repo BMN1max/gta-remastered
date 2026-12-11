@@ -94,14 +94,16 @@ function mergeGeometries(THREE, geometries) {
   return merged;
 }
 
+/* Compact vertex format for mobile memory: float32 position + uv, int8 normals, uint8 colours,
+   uint16 indices whenever a mesh has < 65,536 vertices. ~26 bytes/vertex instead of 44. */
 function bucketToGeometry(THREE, b, { colors = true } = {}) {
   if (!b.idx.length) return null;
-  const g = new THREE.BufferGeometry();
+  const g = new THREE.BufferGeometry(), vc = b.pos.length / 3;
   g.setAttribute('position', new THREE.Float32BufferAttribute(b.pos, 3));
-  g.setAttribute('normal', new THREE.Float32BufferAttribute(b.nrm, 3));
+  g.setAttribute('normal', new THREE.Int8BufferAttribute(Int8Array.from(b.nrm, v => Math.round(Math.max(-1, Math.min(1, v)) * 127)), 3, true));
   g.setAttribute('uv', new THREE.Float32BufferAttribute(b.uv, 2));
-  if (colors) g.setAttribute('color', new THREE.Float32BufferAttribute(b.col, 3));
-  g.setIndex(new THREE.BufferAttribute(new Uint32Array(b.idx), 1));
+  if (colors) g.setAttribute('color', new THREE.Uint8BufferAttribute(Uint8Array.from(b.col, v => Math.round(Math.max(0, Math.min(1, v)) * 255)), 3, true));
+  g.setIndex(new THREE.BufferAttribute(vc < 65536 ? new Uint16Array(b.idx) : new Uint32Array(b.idx), 1));
   g.computeBoundingSphere();
   return g;
 }
@@ -162,17 +164,69 @@ function addSurfaces(THREE, scene, surfaceFeatures, tex) {
 const dist = (x, y, c) => Math.sqrt(distance2([x, y], c));
 const VICE = [503.9, 489.7], BEACH = [558.6, 485.3], PORT = [305.8, 379.8], AMBROSIA = [415.8, 380.8];
 
-/* Decide architectural style + height for a footprint centred at map coords (x, y). */
-function planBuilding(x, y) {
-  const r = hash(x, y), r2 = hash(x * 3.3, y * 1.9);
-  if (dist(x, y, VICE) < 23) return r2 < 0.55 ? { style: 'glass', height: 30 + Math.pow(r, 1.5) * 70 } : { style: 'deco', height: 12 + r * 34 };
-  if (dist(x, y, BEACH) < 18) return { style: 'deco', height: 10 + r * 38 };
-  if (dist(x, y, PORT) < 15 || dist(x, y, AMBROSIA) < 14) return r2 < 0.65 ? { style: 'indus', height: 6 + r * 14 } : { style: 'resid', height: 5 + r * 18 };
-  return { style: r2 < 0.1 ? 'indus' : 'resid', height: 3 + r * 12 };
+/* Decide architectural family, style and height for a footprint (map coords x, y; area in m²). */
+function planBuilding(x, y, area) {
+  const r = hash(x, y), r2 = hash(x * 3.3, y * 1.9), r3 = hash(x * 7.1, y * 2.3);
+  if (dist(x, y, VICE) < 23) {
+    if (r2 < 0.5) { const h = 30 + Math.pow(r, 1.5) * 70; return { style: 'glass', kind: h >= 45 && area > 400 ? 'tower' : 'office', height: h }; }
+    if (r2 < 0.68) return { style: 'stone', kind: 'hotel', height: 25 + r * 30 };
+    return { style: 'deco', kind: 'deco', height: 12 + r * 28 };
+  }
+  if (dist(x, y, BEACH) < 18) return r2 > 0.9 ? { style: 'stone', kind: 'hotel', height: 25 + r * 15 } : { style: 'deco', kind: 'deco', height: 8 + r * 16 };
+  if (dist(x, y, PORT) < 15 || dist(x, y, AMBROSIA) < 14) {
+    if (area > 250) return { style: 'indus', kind: r3 < 0.15 ? 'factory' : 'warehouse', height: 7 + r * 6 };
+    return r2 < 0.5 ? { style: 'brick', kind: 'retail', height: 6 + r * 8 } : { style: 'resid', kind: 'house', height: 3.5 + r * 4 };
+  }
+  if (area < 230) return { style: 'resid', kind: 'house', height: 3.5 + r * 4 };
+  if (area > 700 && r3 < 0.1) return { style: 'indus', kind: 'warehouse', height: 7 + r * 5 };
+  if (r2 < 0.35) return { style: 'brick', kind: 'retail', height: 8 + r * 8 };
+  return { style: 'resid', kind: 'apartment', height: 9 + r * 11 };
 }
 
+const BASE_NAMES = ['glass', 'deco', 'deco2', 'resid', 'resid2', 'indus', 'brick', 'stone', 'shop', 'roof'];
+
+/* One shared material per surface type. Emissive maps carry the night-time window/sign light. */
+function createBuildingMaterials(THREE, tex) {
+  const M = o => new THREE.MeshStandardMaterial(o);
+  const fac = (name, o) => M({ map: tex.facade[name], vertexColors: true, emissive: 0xffffff, emissiveMap: tex.facadeEmissive[name], emissiveIntensity: 0, ...o });
+  const stucco = new THREE.Vector2(0.45, 0.45);
+  const mats = {
+    glass: fac('glass', { roughness: 0.18, metalness: 0.55, envMapIntensity: 1.1 }),
+    deco: fac('deco', { roughness: 0.85, normalMap: tex.normal.stucco, normalScale: stucco }),
+    deco2: fac('deco2', { roughness: 0.85, normalMap: tex.normal.stucco, normalScale: stucco }),
+    resid: fac('resid', { roughness: 0.9, normalMap: tex.normal.stucco, normalScale: stucco }),
+    resid2: fac('resid2', { roughness: 0.9, normalMap: tex.normal.stucco, normalScale: stucco }),
+    brick: fac('brick', { roughness: 0.92, normalMap: tex.normal.brick, normalScale: new THREE.Vector2(0.8, 0.8) }),
+    stone: fac('stone', { roughness: 0.5, metalness: 0.05, normalMap: tex.normal.stucco, normalScale: new THREE.Vector2(0.25, 0.25), envMapIntensity: 0.8 }),
+    indus: M({ map: tex.facade.indus, vertexColors: true, roughness: 0.55, metalness: 0.45, normalMap: tex.normal.corrugated, normalScale: new THREE.Vector2(0.9, 0.9) }),
+    shop: M({ map: tex.shop, vertexColors: true, emissive: 0xffffff, emissiveMap: tex.shopEmissive, emissiveIntensity: 0, roughness: 0.45, metalness: 0.1 }),
+    roof: M({ vertexColors: true, roughness: 0.93 }),
+    detail: M({ vertexColors: true, roughness: 0.7, metalness: 0.15 }),
+    sign: M({ map: tex.signs, emissive: 0xffffff, emissiveMap: tex.signsEmissive, emissiveIntensity: 0.12, roughness: 0.5 }),
+    glow: new THREE.MeshBasicMaterial({ vertexColors: true })
+  };
+  return mats;
+}
+
+function bucketsToMeshes(THREE, scene, buckets, names, mats, base) {
+  const out = [];
+  for (const name of names) {
+    const geometry = bucketToGeometry(THREE, buckets[name]);
+    if (!geometry) continue;
+    const mesh = new THREE.Mesh(geometry, mats[name]);
+    mesh.castShadow = base; mesh.receiveShadow = true;
+    scene.add(mesh); out.push(mesh);
+  }
+  return out;
+}
+
+const CHUNK = 320;
+
+/* Builds the base shell of every building (always cheap) into spatial chunks.
+   Street-level detail (balconies, awnings, signs, props...) is built per chunk on demand near the player. */
 function addBuildings(THREE, scene, surfaceFeatures, tex, grid) {
-  const buckets = G.newBuckets();
+  const mats = createBuildingMaterials(THREE, tex);
+  const chunks = new Map();
   let accepted = 0, rejected = 0;
   for (const feature of surfaceFeatures) {
     if (feature.properties?.layer !== 'building') continue;
@@ -181,25 +235,31 @@ function addBuildings(THREE, scene, surfaceFeatures, tex, grid) {
     let cx = 0, cy = 0;
     for (const p of outer) { cx += p[0]; cy += p[1]; }
     cx /= outer.length; cy /= outer.length;
-    const plan = planBuilding(cx, cy);
     const pts = outer.map(p => { const q = mapPoint(p); return [q.x, q.z]; });
-    const res = G.generateBuilding(buckets, { pts, height: plan.height, style: plan.style, seed: hash(cx * 1.7, cy * 2.1) });
-    if (res) { grid.add(res.pts); accepted++; } else rejected++;
+    const plan = planBuilding(cx, cy, Math.abs(G.signedArea(pts)));
+    const desc = { pts, height: plan.height, style: plan.style, kind: plan.kind, seed: hash(cx * 1.7, cy * 2.1) };
+    const c0 = G.centroid(pts), key = Math.floor(c0[0] / CHUNK) + ',' + Math.floor(c0[1] / CHUNK);
+    let chunk = chunks.get(key);
+    if (!chunk) chunks.set(key, chunk = { x: (Math.floor(c0[0] / CHUNK) + 0.5) * CHUNK, z: (Math.floor(c0[1] / CHUNK) + 0.5) * CHUNK, items: [], buckets: G.newBuckets(), baseMeshes: [], detailMeshes: null });
+    const res = G.generateBuilding(chunk.buckets, { ...desc, detail: false });
+    if (res) { grid.add(res.pts); chunk.items.push(desc); accepted++; } else rejected++;
   }
-  const mk = (name, extra) => {
-    const geometry = bucketToGeometry(THREE, buckets[name]);
-    if (!geometry) return;
-    const mesh = new THREE.Mesh(geometry, new THREE.MeshStandardMaterial({ vertexColors: true, ...extra }));
-    mesh.castShadow = true; mesh.receiveShadow = true;
-    scene.add(mesh);
-  };
-  mk('glass', { map: tex.facade.glass, roughness: 0.2, metalness: 0.55, envMapIntensity: 1.1 });
-  mk('deco', { map: tex.facade.deco, roughness: 0.82 });
-  mk('resid', { map: tex.facade.resid, roughness: 0.88 });
-  mk('indus', { map: tex.facade.indus, roughness: 0.6, metalness: 0.3 });
-  mk('shop', { map: tex.shop, roughness: 0.5, metalness: 0.1 });
-  mk('roof', { roughness: 0.93 });
-  return { accepted, rejected };
+  for (const chunk of chunks.values()) {
+    chunk.baseMeshes = bucketsToMeshes(THREE, scene, chunk.buckets, BASE_NAMES, mats, true);
+    chunk.buckets = null;
+  }
+  return { accepted, rejected, chunks: [...chunks.values()], mats };
+}
+
+function buildChunkDetail(THREE, scene, chunk, mats) {
+  const b = G.newBuckets();
+  for (const d of chunk.items) G.generateBuilding(b, { ...d, detail: true });
+  chunk.detailMeshes = bucketsToMeshes(THREE, scene, b, G.DETAIL_BUCKETS, mats, false);
+}
+
+function dropChunkDetail(scene, chunk) {
+  for (const m of chunk.detailMeshes || []) { scene.remove(m); m.geometry.dispose(); }
+  chunk.detailMeshes = null;
 }
 
 /* ---------- roads, sidewalks, street furniture ---------- */
@@ -349,8 +409,8 @@ function nearestSpawn(THREE, roadFeatures) {
   return { position: new THREE.Vector3(p.x, 0, p.z), yaw };
 }
 
-/* createLeonidaWorld(THREE, scene, renderer?, { mobile, labels })
-   Returns { start, carStart, carYaw, counts, bounds, collide(x,z,r), update(dt, focus, camera) } */
+/* createLeonidaWorld(THREE, scene, renderer?, { mobile, labels, hour })
+   Returns { start, carStart, carYaw, counts, bounds, collide(x,z,r), update(dt, focus, camera), setTimeOfDay(hour) } */
 export async function createLeonidaWorld(THREE, scene, renderer = null, options = {}) {
   const mobile = !!options.mobile;
   const [land, roads, surface, places] = await Promise.all([
@@ -366,7 +426,8 @@ export async function createLeonidaWorld(THREE, scene, renderer = null, options 
   scene.add(sky);
   const env = renderer ? createSkyEnvironment(THREE, renderer) : null;
   if (env) scene.environment = env;
-  scene.add(new THREE.HemisphereLight(0xdcecff, 0x59624e, env ? 0.45 : 1.6));
+  const hemi = new THREE.HemisphereLight(0xdcecff, 0x59624e, env ? 0.45 : 1.6);
+  scene.add(hemi);
   const sun = new THREE.DirectionalLight(0xfff0d6, env ? 2.6 : 2.9);
   sun.castShadow = true;
   sun.shadow.mapSize.set(mobile ? 1024 : 2048, mobile ? 1024 : 2048);
@@ -377,10 +438,8 @@ export async function createLeonidaWorld(THREE, scene, renderer = null, options 
 
   // Ocean: environment-reflecting surface with scrolling ripple normals.
   tex.waterNormal.repeat.set(6000 / 22, 6000 / 22);
-  const ocean = new THREE.Mesh(
-    new THREE.PlaneGeometry(6000, 6000),
-    new THREE.MeshStandardMaterial({ color: 0x137489, roughness: 0.07, metalness: 0.0, normalMap: tex.waterNormal, normalScale: new THREE.Vector2(0.55, 0.55), envMapIntensity: 1.35 })
-  );
+  const oceanMat = new THREE.MeshStandardMaterial({ color: 0x137489, roughness: 0.07, metalness: 0.0, normalMap: tex.waterNormal, normalScale: new THREE.Vector2(0.55, 0.55), envMapIntensity: 1.35 });
+  const ocean = new THREE.Mesh(new THREE.PlaneGeometry(6000, 6000), oceanMat);
   ocean.rotation.x = -Math.PI / 2;
   ocean.position.y = -0.22;
   scene.add(ocean);
@@ -401,8 +460,53 @@ export async function createLeonidaWorld(THREE, scene, renderer = null, options 
   ];
   if (options.labels) for (const region of regions) addRegionLabel(THREE, scene, ...region);
 
+  /* ---- chunk LOD: distance culling, shadow budget, street-level detail built on demand ---- */
+  const LOD = mobile ? { detail: 200, max: 1100, shadow: 300 } : { detail: 340, max: 2600, shadow: 500 };
+  let detailChunks = 0;
+  const updateLod = (fx, fz, unlimited) => {
+    let budget = unlimited ? 1e9 : 1;
+    for (const ch of built.chunks) {
+      const d = Math.hypot(ch.x - fx, ch.z - fz);
+      for (const m of ch.baseMeshes) { m.visible = d < LOD.max + CHUNK; m.castShadow = d < LOD.shadow + CHUNK; }
+      if (d < LOD.detail + CHUNK * 0.6) {
+        if (!ch.detailMeshes && budget > 0) { buildChunkDetail(THREE, scene, ch, built.mats); budget--; detailChunks++; }
+        for (const m of ch.detailMeshes || []) m.visible = d < LOD.detail + CHUNK * 0.5;
+      } else if (ch.detailMeshes && d > LOD.detail + CHUNK * 1.5) { dropChunkDetail(scene, ch); detailChunks--; }
+    }
+  };
+  updateLod(spawn.position.x, spawn.position.z, true);
+
+  /* ---- time of day: sun path, sky, haze, emissive windows / signs / neon ---- */
+  const az0 = Math.atan2(SUN_DIR[2], SUN_DIR[0]);
+  const smooth = (a, b, x) => { const t = Math.min(1, Math.max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
+  const envMats = [oceanMat, built.mats.glass, built.mats.stone];
+  const envBase = envMats.map(m => m.envMapIntensity);
+  const windowMats = ['glass', 'deco', 'deco2', 'resid', 'resid2', 'brick', 'stone', 'shop'].map(k => built.mats[k]);
+  let hour = options.hour ?? 11;
+  function setTimeOfDay(h) {
+    hour = ((h % 24) + 24) % 24;
+    const se = Math.sin((hour - 6) / 12 * Math.PI);                 // sun elevation proxy, 1 at noon
+    const e = Math.max(-0.25, se) * 1.18, az = az0 + (hour - 12) * 0.22;
+    sunDir.set(Math.cos(e) * Math.cos(az), Math.sin(e), Math.cos(e) * Math.sin(az)).normalize();
+    const day = smooth(-0.04, 0.2, se), night = 1 - day, warm = day * (1 - smooth(0.12, 0.55, se));
+    sun.intensity = (env ? 2.6 : 2.9) * day;
+    sun.color.setRGB(1, 0.94 - warm * 0.3, 0.84 - warm * 0.5);
+    sun.castShadow = se > 0.06;
+    hemi.intensity = (env ? 0.45 : 1.6) * (0.25 + 0.75 * day) + 0.12 * night;
+    const lerp = (a, b, t) => a + (b - a) * t;
+    const fog = [lerp(0.05, 0.74, day) + warm * 0.2, lerp(0.07, 0.83, day) - warm * 0.12, lerp(0.12, 0.86, day) - warm * 0.3];
+    scene.fog.color.setRGB(fog[0], fog[1], fog[2]); scene.background.setRGB(fog[0], fog[1], fog[2]);
+    sky.material.uniforms.sunDir.value.copy(sunDir);
+    sky.material.uniforms.dayness.value = day; sky.material.uniforms.warm.value = warm;
+    envMats.forEach((m, i) => { m.envMapIntensity = envBase[i] * (0.2 + 0.8 * day); });
+    for (const m of windowMats) m.emissiveIntensity = night * 1.7;
+    built.mats.sign.emissiveIntensity = 0.12 + night * 1.3;
+    built.mats.glow.color.setScalar(0.5 + 0.5 * night);
+  }
+  setTimeOfDay(hour);
+
   const carStart = spawn.position.clone().add(new THREE.Vector3(3.5, 0, 1.2));
-  let clock = 0;
+  let clock = 0, lodTimer = 0;
   return {
     start: spawn.position,
     carStart,
@@ -411,6 +515,8 @@ export async function createLeonidaWorld(THREE, scene, renderer = null, options 
       roads: roads.features?.length || 0,
       buildings: built.accepted,
       buildingsSkipped: built.rejected,
+      buildingChunks: built.chunks.length,
+      detailChunksBuilt: detailChunks,
       palms: props.palms,
       streetLights: props.lamps,
       places: places.length || 0,
@@ -418,17 +524,19 @@ export async function createLeonidaWorld(THREE, scene, renderer = null, options 
     },
     bounds: WORLD_LIMITS,
     collide: (x, z, r) => grid.resolve(x, z, r),
+    setTimeOfDay,
+    get hour() { return hour; },
     update(dt, focus, camera) {
-      clock += dt;
+      clock += dt; lodTimer += dt;
       tex.waterNormal.offset.x = (clock * 0.012) % 1;
       tex.waterNormal.offset.y = (clock * 0.007) % 1;
       sky.material.uniforms.time.value = clock;
       if (camera) sky.position.copy(camera.position);
       if (focus) {
-        // snap to a coarse grid so shadows do not shimmer as the focus moves
         const fx = Math.round(focus.x / 6) * 6, fz = Math.round(focus.z / 6) * 6;
         sun.target.position.set(fx, 0, fz);
-        sun.position.set(fx + sunDir.x * 600, sunDir.y * 600, fz + sunDir.z * 600);
+        sun.position.set(fx + sunDir.x * 600, Math.max(sunDir.y, 0.05) * 600, fz + sunDir.z * 600);
+        if (lodTimer > 0.35) { lodTimer = 0; updateLod(focus.x, focus.z, false); }
       }
     }
   };

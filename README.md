@@ -54,3 +54,6 @@ Implemented (see `AUDIT.md` for the reasoning):
 
 Tests: `npm test` (geometry winding, indices, collision, generation speed, end-to-end world build with a stub renderer).
 **Not yet verified:** real WebGL rendering, framerate on phones, appearance against the real Open GTA 6 dataset. Test in a browser before merging.
+
+## Phase 2A (architecture & paintwork)
+See `PHASE2A.md` for the file list, feature summary, tests and limitations. Press **N** in game to cycle time of day.
