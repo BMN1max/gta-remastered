@@ -148,7 +148,7 @@ function setupInput(){
  addEventListener('keydown',e=>{keys.add(e.key.toLowerCase());if(e.key.toLowerCase()==='e')toggleVehicle();});
  addEventListener('keyup',e=>keys.delete(e.key.toLowerCase()));addEventListener('blur',()=>keys.clear());
  $('#vehicle-btn').addEventListener('click',toggleVehicle);
- $('#reset').addEventListener('click',()=>{activeVehicle=false;carSpeed=0;player.position.set(-2,0,8);player.rotation.y=0;car.position.set(3,0,3);car.rotation.y=0;updateVehicleButton();});
+
  // Desktop: click the world to capture mouse for full mouse-look; Escape releases it.
  canvas.addEventListener('click',()=>{if(matchMedia('(pointer:fine)').matches&&canvas.requestPointerLock)canvas.requestPointerLock();});
  document.addEventListener('pointerlockchange',()=>{mouseDown=document.pointerLockElement===canvas;});
