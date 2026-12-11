@@ -42,3 +42,15 @@ The current build uses authentic mapped coastline, road, surface and building-fo
 ## Runtime
 
 The Three.js module is loaded from jsDelivr. The map JSON is loaded from the pinned Open GTA 6 Map GitHub revision and cached by the service worker after the first successful download. First launch requires an internet connection. Serve the repository root over HTTPS and test on desktop and iPhone Safari.
+
+## Phase 1 world rebuild (this branch)
+
+Implemented (see `AUDIT.md` for the reasoning):
+- `city-gen.js` — dependency-free generator: footprint → textured facade walls, podium/tower/crown setbacks for tall buildings, shopfront ground floors, parapets, rooftop equipment, hip roofs for small houses; four district styles (glass, Art Deco, residential, industrial). Also road ribbons, instanced palm/street-light geometry and a spatial-hash building collision grid.
+- `textures.js` — original procedural textures (facades, shopfronts, lane-marked asphalt per road class, pavement, grass/sand/concrete, water ripples). No third-party images.
+- `atmosphere.js` — shader sky with clouds and a baked environment map so glass, paint and water reflect the sky.
+- `leonida-world.js` — uses the above; roads widened to realistic metre widths with sidewalks, ocean with scrolling normals, sun shadow frustum that follows the player, region labels off by default.
+- `game.js` — player and car now collide with building footprints.
+
+Tests: `npm test` (geometry winding, indices, collision, generation speed, end-to-end world build with a stub renderer).
+**Not yet verified:** real WebGL rendering, framerate on phones, appearance against the real Open GTA 6 dataset. Test in a browser before merging.

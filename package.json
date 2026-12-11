@@ -1,0 +1,8 @@
+{
+  "name": "gta-remastered",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "test": "node tests/city-gen.test.mjs && node tests/world-smoke.test.mjs"
+  }
+}

@@ -8,7 +8,7 @@ import { createLeonidaWorld } from './leonida-world.js';
 const $=s=>document.querySelector(s);
 const canvas=$('#game-canvas'),loading=$('#loading'),errorBox=$('#error');
 let renderer,scene,camera,clock;
-let player,car,activeVehicle=false,moveX=0,moveY=0,sprint=false;
+let world,player,car,activeVehicle=false,moveX=0,moveY=0,sprint=false;
 let cameraYaw=0,cameraPitch=.18,mouseDown=false,lastTouch=null;
 let carSpeed=0,carSteer=0,keys=new Set(),lastFrame=0;
 const colliders=[],worldObjects=[];
@@ -102,7 +102,8 @@ function createCar(x,z,color=0x8d2524){
 }
 async function createWorld(){
  scene=new THREE.Scene();
- const world=await createLeonidaWorld(THREE,scene);
+ const mobile=matchMedia('(pointer:coarse)').matches;
+ world=await createLeonidaWorld(THREE,scene,renderer,{mobile});
  worldBounds=world.bounds;
  player=createPerson();
  player.position.copy(world.start);
@@ -150,6 +151,8 @@ function update(dt){
   carSteer=THREE.MathUtils.damp(carSteer,clamp(steer,-1,1),7,dt);
   car.rotation.y+=carSteer*carSpeed*.018*dt;
   const dir=forwardVector(car.rotation.y);car.position.addScaledVector(dir,carSpeed*dt);
+  // Two-circle body collision against building footprints (front and rear axle).
+  for(const off of [1.35,-1.35]){const cx=car.position.x+dir.x*off,cz=car.position.z+dir.z*off,c=world.collide(cx,cz,1.1);if(c.hit){car.position.x+=c.x-cx;car.position.z+=c.z-cz;carSpeed*=.55;}}
   car.position.x=clamp(car.position.x,worldBounds.minX,worldBounds.maxX);car.position.z=clamp(car.position.z,worldBounds.minZ,worldBounds.maxZ);
   car.userData.wheels.forEach(w=>{if(w.front)w.pivot.rotation.y=-carSteer*.42;w.pivot.rotation.x-=carSpeed*dt/.39;});
   player.position.set(car.position.x,0,car.position.z);
@@ -165,6 +168,7 @@ function update(dt){
   if(keys.has('w')||keys.has('arrowup')){player.position.addScaledVector(forward,4.4*dt);player.rotation.y=cameraYaw;}
   if(keys.has('s')||keys.has('arrowdown')){player.position.addScaledVector(forward,-3.4*dt);player.rotation.y=cameraYaw+Math.PI;}
   if(keys.has('a')||keys.has('arrowleft'))player.rotation.y+=0;
+  {const c=world.collide(player.position.x,player.position.z,.45);player.position.x=c.x;player.position.z=c.z;}
   player.position.x=clamp(player.position.x,worldBounds.minX,worldBounds.maxX);player.position.z=clamp(player.position.z,worldBounds.minZ,worldBounds.maxZ);
   player.userData.limbs.forEach(l=>{l.mesh.rotation.x=moving?Math.sin(performance.now()*.009+l.phase)*.52:0;});
   const ud=player.userData;if(ud.mixer){if(moving!==ud.wasMoving){const from=ud.wasMoving?ud.walkAction:ud.idleAction,to=moving?ud.walkAction:ud.idleAction;if(to)to.reset().fadeIn(.18).play();if(from)from.fadeOut(.18);ud.wasMoving=moving;}ud.mixer.update(dt);}
@@ -179,7 +183,7 @@ function update(dt){
  camera.position.lerp(desired,1-Math.exp(-5.5*dt));camera.lookAt(lookAt);
 }
 function animate(t){
- requestAnimationFrame(animate);const dt=Math.min((t-lastFrame)/1000||0,.04);lastFrame=t;update(dt);renderer.render(scene,camera);
+ requestAnimationFrame(animate);const dt=Math.min((t-lastFrame)/1000||0,.04);lastFrame=t;update(dt);if(world)world.update(dt,(activeVehicle?car:player).position,camera);renderer.render(scene,camera);
 }
 async function start(){
  try{
@@ -187,7 +191,7 @@ async function start(){
   renderer.setPixelRatio(Math.min(devicePixelRatio||1,1.5));renderer.setSize(innerWidth,innerHeight,false);
   renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;
   renderer.outputColorSpace=THREE.SRGBColorSpace;renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.05;
-  camera=new THREE.PerspectiveCamera(68,innerWidth/innerHeight,.1,5000);camera.position.set(0,4,16);
+  camera=new THREE.PerspectiveCamera(68,innerWidth/innerHeight,.25,5000);camera.position.set(0,4,16);
   clock=new THREE.Clock();
   if('serviceWorker'in navigator){try{await navigator.serviceWorker.register('/sw.js');await navigator.serviceWorker.ready;}catch(e){console.warn('Offline map cache unavailable.',e);}}
   const loadingNote=loading.querySelector('small');if(loadingNote)loadingNote.textContent='Loading Leonida roads, coastline and city blocks…';
