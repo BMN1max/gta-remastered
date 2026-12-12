@@ -73,9 +73,9 @@ export function buildHeightfieldTiles(grid, options = {}) {
     throw new RangeError('Tile sample spacing must exactly match the source raster cell size');
   }
   const west = worldOriginX;
-  const east = west + (grid.ncols - 1) * grid.cellsize;
+  const east = west + grid.ncols * grid.cellsize;
   const north = worldNorthZ;
-  const south = north - (grid.nrows - 1) * grid.cellsize;
+  const south = north - grid.nrows * grid.cellsize;
   const tiles = [];
   for (let gz = minGZ; gz <= maxGZ; gz++) {
     for (let gx = minGX; gx <= maxGX; gx++) {
