@@ -13,7 +13,7 @@ export function createHud(root) {
   const gear = $("#hud-gear");
   const vehiclePanel = $("#hud-vehicle");
   const hint = $("#hud-hint");
-  const area = $("#hud-area");
+  const area = $(".hud-area");
   const clock = $("#hud-clock");
   const compass = $("#hud-compass");
   const mapLabel = $("#hud-map-label");
