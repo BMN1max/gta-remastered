@@ -9,6 +9,7 @@ import { createRig, stepRig } from './camera-rig.js';
 import { ROSTER, createCharacterManager } from './roster.js';
 import { createCharacterView } from './characters-view.js';
 import { createHud } from './hud.js';
+import { requestLandscapeMode } from './orientation.js';
 
 const $=s=>document.querySelector(s);
 const canvas=$('#game-canvas'),loading=$('#loading'),errorBox=$('#error');
@@ -66,6 +67,9 @@ async function createWorld(){
 function resize(){if(!renderer)return;const w=innerWidth,h=innerHeight;renderer.setSize(w,h,false);camera.aspect=w/h;camera.updateProjectionMatrix();}
 function forwardVector(yaw){return v(Math.sin(yaw),0,Math.cos(yaw));}
 function setupInput(){
+ let orientationRequested=false;
+ document.addEventListener('pointerdown',()=>{if(!orientationRequested){orientationRequested=true;requestLandscapeMode();}},{once:true,capture:true});
+ document.addEventListener('keydown',()=>{if(!orientationRequested){orientationRequested=true;requestLandscapeMode();}},{once:true,capture:true});
  const joy=$('#joystick'),stick=$('#stick');let pointer=null;const max=36;
  function joyMove(e){const r=joy.getBoundingClientRect(),dx=e.clientX-r.left-r.width/2,dy=e.clientY-r.top-r.height/2,len=Math.hypot(dx,dy),s=len>max?max/len:1;moveX=dx*s/max;moveY=dy*s/max;stick.style.transform='translate('+dx*s+'px,'+dy*s+'px)';}
  joy.addEventListener('pointerdown',e=>{e.preventDefault();pointer=e.pointerId;joy.setPointerCapture(pointer);joyMove(e);});
