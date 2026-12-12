@@ -1,0 +1,42 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1600 900" role="img" aria-labelledby="title desc">
+<title id="title">Leonida — loading artwork</title><desc id="desc">Cinematic sunset over a neon coastal city, with two original character silhouettes in the foreground.</desc>
+<defs>
+ <linearGradient id="sky" x2="0" y2="1"><stop stop-color="#141c38"/><stop offset=".48" stop-color="#a64d68"/><stop offset=".78" stop-color="#f2a36c"/><stop offset="1" stop-color="#20283b"/></linearGradient>
+ <linearGradient id="sun" x2="0" y2="1"><stop stop-color="#fff0c4"/><stop offset="1" stop-color="#ff9d79"/></linearGradient>
+ <linearGradient id="water" x2="0" y2="1"><stop stop-color="#d97873"/><stop offset="1" stop-color="#182b42"/></linearGradient>
+ <linearGradient id="shade" x2="0" y2="1"><stop stop-color="#080e1b" stop-opacity=".05"/><stop offset=".65" stop-color="#080e1b" stop-opacity=".05"/><stop offset="1" stop-color="#080e1b" stop-opacity=".9"/></linearGradient>
+ <filter id="glow"><feGaussianBlur stdDeviation="22"/></filter>
+</defs>
+<rect width="1600" height="900" fill="url(#sky)"/>
+<circle cx="1120" cy="365" r="190" fill="#ffbd91" opacity=".35" filter="url(#glow)"/>
+<circle cx="1120" cy="365" r="122" fill="url(#sun)"/>
+<path d="M0 520 Q260 465 500 520 T1000 505 T1600 490 V900 H0Z" fill="url(#water)"/>
+<g fill="#20283b" opacity=".92">
+ <path d="M0 500V380h90v-55h65v175h70V410h55v-70h95v160h60V390h72v-85h90v195h65V420h75v-65h95v145h70V385h65v-80h100v205h80V410h75v-60h95v150h80V390h80v110z"/>
+ <path d="M0 530h1600v90H0z" opacity=".55"/>
+</g>
+<g fill="#ffd3a0" opacity=".55">
+ <path d="M105 390h9v13h-9zm35 0h9v13h-9zm210-20h9v13h-9zm55 0h9v13h-9zm170-45h9v13h-9zm60 0h9v13h-9zm230 70h9v13h-9zm60 0h9v13h-9zm190-55h9v13h-9zm55 0h9v13h-9z"/>
+</g>
+<g stroke="#ffbd91" stroke-width="3" opacity=".32"><path d="M860 590h440M940 625h350M1020 665h270M1120 710h180M100 620h500M180 665h380M260 710h260"/></g>
+<!-- palm silhouettes -->
+<g fill="#101a2a">
+ <path d="M1450 900q-20-250 25-440l18 2q-35 215-8 438z"/>
+ <path d="M1465 470q-130-90-225-35 110-5 220 55-85-120-190-120 105 25 197 100-30-135-120-175 100 60 140 150 35-145 125-190-85 70-112 190 95-80 180-65-110 5-202 105z"/>
+ <path d="M85 900q28-225-12-405l-17 4q37 210 8 401z"/>
+ <path d="M68 505q-110-95-200-55 95-8 193 65-75-125-165-125 90 30 171 105-25-135-105-180 90 65 125 155 35-140 115-180-75 65-105 185 85-75 160-55-95 0-178 95z"/>
+</g>
+<!-- original, non-specific protagonist silhouettes -->
+<g fill="#101522">
+ <path d="M470 900q8-150 55-245l58-35 68 8 58 55 30 217z"/>
+ <path d="M540 620q-22-62 4-112 24-43 76-40 57 4 73 54 12 43-13 91l-29 35-75-5z"/>
+ <path d="M685 900q15-165 62-245l64-35 70 14 55 70 30 196z"/>
+ <path d="M748 620q-15-65 18-111 29-40 80-30 54 10 64 61 8 46-23 86l-34 30-73-16z"/>
+</g>
+<g fill="#263148"><path d="M520 704l70-42 55 18-30 220H480z" opacity=".75"/><path d="M740 690l75-34 55 30 40 214H700z" opacity=".7"/></g>
+<rect width="1600" height="900" fill="url(#shade)"/>
+<text x="92" y="120" fill="#fff" opacity=".8" font-family="Arial,sans-serif" font-size="24" letter-spacing="9">WELCOME TO</text>
+<text x="86" y="205" fill="#fff" font-family="Arial,sans-serif" font-size="78" font-weight="800" letter-spacing="3">LEONIDA</text>
+<text x="92" y="250" fill="#ffd1ad" font-family="Arial,sans-serif" font-size="20" letter-spacing="6">THE CITY NEVER WAITS</text>
+<text x="92" y="835" fill="#fff" opacity=".7" font-family="Arial,sans-serif" font-size="16" letter-spacing="5">GTVI REMASTERED • OPEN WORLD</text>
+</svg>
