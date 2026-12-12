@@ -48,6 +48,34 @@ await new Promise(resolve => setImmediate(resolve));
 assert.equal(streamer.getStats().loaded, 1, 'unloads old tiles and loads the newly nearby tile');
 assert.ok(loaded.some(root => root.id === '/world/0_0.glb' && root.geometry.disposed), 'unloaded tile geometry is disposed');
 
+// A queued tile that becomes stale before its turn must not be fetched.
+const staleLoads = [];
+let releaseFirst;
+const gatedLoader = {
+  loadAsync(url) {
+    staleLoads.push(url);
+    if (url === '/world/0_0.glb') return new Promise(resolve => { releaseFirst = () => resolve({ scene: makeRoot(url) }); });
+    return Promise.resolve({ scene: makeRoot(url) });
+  }
+};
+const staleStreamer = createWorldStreamer({
+  scene: { add() {}, remove() {} }, loader: gatedLoader,
+  manifest: { version: 1, tileSize: 512, tiles: [
+    { id: 'a', x: 0, z: 0, url: '/world/0_0.glb' },
+    { id: 'b', x: 512, z: 0, url: '/world/1_0.glb' }
+  ] },
+  loadRadius: 600, unloadRadius: 900, maxConcurrent: 1
+});
+staleStreamer.update({ x: 0, z: 0 }, true);
+await new Promise(resolve => setImmediate(resolve));
+staleStreamer.update({ x: 2000, z: 0 }, true);
+releaseFirst();
+await new Promise(resolve => setImmediate(resolve));
+await new Promise(resolve => setImmediate(resolve));
+assert.deepEqual(staleLoads, ['/world/0_0.glb'], 'stale queued tile is discarded without a network request');
+staleStreamer.dispose();
+
+assert.throws(() => createWorldStreamer({ scene, loader, manifest, loadRadius: 900, unloadRadius: 800 }), /positive loadRadius/);
 streamer.dispose();
 assert.equal(streamer.getStats().loaded, 0, 'dispose removes all loaded tiles');
 assert.equal(scene.children.length, 0, 'dispose removes roots from the scene');
