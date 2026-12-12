@@ -16,7 +16,7 @@ NODATA_value -9999
 const grid = parseAsciiGrid(asc);
 assert.equal(grid.ncols,5);
 const result = buildHeightfieldTiles(grid,{
-  tileSize:2,segmentsPerTile:2,worldOriginX:0,worldNorthZ:5,
+  tileSize:2,segmentsPerTile:2,worldOriginX:0,worldNorthZ:0,
   minGX:0,maxGX:1,minGZ:0,maxGZ:1,verticalDatum:'TEST-DATUM'
 });
 assert.equal(result.payloads.length,4);
@@ -35,13 +35,13 @@ assert.deepEqual(
   'north/south neighbours must share identical edge samples'
 );
 assert.throws(()=>buildHeightfieldTiles(grid,{
-  tileSize:2,segmentsPerTile:1,worldOriginX:0,worldNorthZ:5,
+  tileSize:2,segmentsPerTile:1,worldOriginX:0,worldNorthZ:0,
   minGX:0,maxGX:0,minGZ:0,maxGZ:0,verticalDatum:'TEST'
 }),/sample spacing/);
 assert.throws(()=>parseAsciiGrid(asc.replace('ncols 5','ncols 4')),/sample count/);
 const nodata = parseAsciiGrid(asc.replace('0 1 2 3 4','-9999 1 2 3 4'));
 assert.throws(()=>buildHeightfieldTiles(nodata,{
-  tileSize:2,segmentsPerTile:2,worldOriginX:0,worldNorthZ:5,
+  tileSize:2,segmentsPerTile:2,worldOriginX:0,worldNorthZ:0,
   minGX:0,maxGX:0,minGZ:0,maxGZ:0,verticalDatum:'TEST'
 }),/NODATA/);
 console.log('heightfield tile builder tests passed');
