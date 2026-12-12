@@ -56,8 +56,13 @@ export function createTerrainTile(options = {}) {
   if (!heights || heights.length !== columns * rows) {
     throw new RangeError('Elevation sample count must equal (segmentsX + 1) * (segmentsZ + 1)');
   }
+  let minElevation = Infinity;
+  let maxElevation = -Infinity;
   for (let i = 0; i < heights.length; i++) {
-    if (!Number.isFinite(heights[i])) throw new TypeError('Elevation samples must all be finite numbers');
+    const value = heights[i];
+    if (!Number.isFinite(value)) throw new TypeError('Elevation samples must all be finite numbers');
+    minElevation = Math.min(minElevation, value);
+    maxElevation = Math.max(maxElevation, value);
   }
 
   const positions = [];
@@ -121,8 +126,8 @@ export function createTerrainTile(options = {}) {
     segmentsX,
     segmentsZ,
     tileSize,
-    minElevation: Math.min(...heights),
-    maxElevation: Math.max(...heights)
+    minElevation,
+    maxElevation
   };
   return mesh;
 }
