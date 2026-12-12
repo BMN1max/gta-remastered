@@ -16,6 +16,12 @@ test('HUD module and game integration are present',()=>{
  assert.match(index,/hud\.css/);
  assert.match(css,/#gtvi-hud/);
 });
+test('3D world render is not blocked by optional HUD updates',()=>{
+ const renderAt=game.indexOf('renderer.render(scene,camera)');
+ const hudAt=game.indexOf('hud.update(');
+ assert.ok(renderAt>=0 && hudAt>renderAt);
+ assert.match(game,/HUD disabled; continuing to render the Leonida world/);
+});
 test('HUD map consumes live world road geometry',()=>{
  assert.match(hud,/world\?\.roads/);
  assert.match(world,/roads: roadList/);

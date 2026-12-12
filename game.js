@@ -169,8 +169,17 @@ function animate(t){
  requestAnimationFrame(animate);const dt=Math.min((t-lastFrame)/1000||0,.04);lastFrame=t;update(dt);
  const a=chars.active, player=a.mode==='driving'?car.position:a.motor;
  if(world)world.update(dt,a.mode==='driving'?car.position:{x:a.motor.x,y:0,z:a.motor.z},camera);
- if(hud&&world){const nearVehicle=a.mode==='foot'&&Math.hypot(car.position.x-a.motor.x,car.position.z-a.motor.z)<5;const hour=world.hour??12;const hh=Math.floor(hour),mm=Math.floor((hour-hh)*60);const heading=((Math.round(((cameraYaw%(Math.PI*2))+Math.PI*2)%(Math.PI*2)/(Math.PI/4))%8)+8)%8;hud.update({player,yaw:a.mode==='driving'?car.rotation.y:a.motor.yaw,world,driving:a.mode==='driving',speed:carSpeed,stamina,health:a.motor.health??100,wanted:0,nearVehicle,area:'LEONIDA',time:String(hh).padStart(2,'0')+':'+String(mm).padStart(2,'0'),heading:['N','NE','E','SE','S','SW','W','NW'][heading]});}
+ // Draw the 3D world before optional interface work. A HUD/minimap failure must
+ // never prevent the city from rendering.
  renderer.render(scene,camera);
+ if(hud&&world){
+  try{
+   const nearVehicle=a.mode==='foot'&&Math.hypot(car.position.x-a.motor.x,car.position.z-a.motor.z)<5;
+   const hour=world.hour??12,hh=Math.floor(hour),mm=Math.floor((hour-hh)*60);
+   const heading=((Math.round(((cameraYaw%(Math.PI*2))+Math.PI*2)%(Math.PI*2)/(Math.PI/4))%8)+8)%8;
+   hud.update({player,yaw:a.mode==='driving'?car.rotation.y:a.motor.yaw,world,driving:a.mode==='driving',speed:carSpeed,stamina,health:a.motor.health??100,wanted:0,nearVehicle,area:'LEONIDA',time:String(hh).padStart(2,'0')+':'+String(mm).padStart(2,'0'),heading:['N','NE','E','SE','S','SW','W','NW'][heading]});
+  }catch(e){console.warn('HUD disabled; continuing to render the Leonida world.',e);hud=null;}
+ }
 }
 async function start(){
  try{
@@ -179,7 +188,7 @@ async function start(){
   renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;
   renderer.outputColorSpace=THREE.SRGBColorSpace;renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.05;
   camera=new THREE.PerspectiveCamera(68,innerWidth/innerHeight,.25,5000);camera.position.set(0,4,16);
-  hud=createHud($('#gtvi-hud'));
+  try{hud=createHud($('#gtvi-hud'));}catch(e){hud=null;console.warn('HUD unavailable; continuing without it.',e);}
   if('serviceWorker'in navigator){try{await navigator.serviceWorker.register('/sw.js');await navigator.serviceWorker.ready;}catch(e){console.warn('Offline map cache unavailable.',e);}}
   const loadingNote=loading.querySelector('small');if(loadingNote)loadingNote.textContent='Loading Leonida roads, coastline and city blocks…';
   await createWorld();setupInput();syncVisibility();updateButtons();addEventListener('resize',resize);
