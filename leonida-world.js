@@ -511,7 +511,8 @@ export async function createLeonidaWorld(THREE, scene, renderer = null, options 
     start: spawn.position,
     carStart,
     carYaw: spawn.yaw,
-    roads: roadList,\n    counts: {
+    roads: roadList,
+    counts: {
       roads: roads.features?.length || 0,
       buildings: built.accepted,
       buildingsSkipped: built.rejected,
