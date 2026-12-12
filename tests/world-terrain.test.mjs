@@ -50,7 +50,7 @@ const ridge = createTerrainTile({
 assert.equal(ridge.geometry.attributes.position.array[13], 40);
 const centerColor = ridge.geometry.attributes.color.array.slice(3, 6);
 const flatColor = flat.geometry.attributes.color.array.slice(0, 3);
-assert.ok(centerColor[0] > flatColor[0], 'steep terrain blends toward exposed rock');
+assert.ok(centerColor[0] < flatColor[0], 'steep terrain blends away from the sandy lowland colour toward rock');
 
 assert.throws(() => createTerrainTile({ THREE, heights: [0], segmentsX: 1, segmentsZ: 1, tileSize: 10 }), /sample count/);
 assert.throws(() => createTerrainTile({ THREE, heights: [0, 0, 0, 0], segmentsX: 1, segmentsZ: 1, tileSize: 0 }), /tileSize/);
