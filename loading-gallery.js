@@ -69,11 +69,22 @@
     show(target + 1, attempts + 1);
   }
 
-  image.src = slides[0].src;
-  image.alt = 'Grand Theft Auto VI official artwork featuring Jason and Lucia';
+  // Always show bundled artwork immediately; remote Rockstar artwork is an optional upgrade.
+  image.src = '/assets/loading-fallback.svg';
+  image.alt = 'Cinematic Leonida sunset artwork with two original protagonist silhouettes';
   image.onload = () => image.classList.add('is-active');
-  if (image.complete && image.naturalWidth > 0) image.classList.add('is-active');
   setCaption(slides[0]);
+
+  // Replace the local fallback only after the first remote image has genuinely loaded.
+  const firstArtwork = cache[0];
+  const useFirstArtwork = () => {
+    if (stopped || index !== 0 || !firstArtwork.naturalWidth) return;
+    image.onload = () => image.classList.add('is-active');
+    image.src = slides[0].src;
+    image.alt = 'Grand Theft Auto VI official artwork featuring Jason and Lucia';
+  };
+  if (firstArtwork.complete && firstArtwork.naturalWidth > 0) useFirstArtwork();
+  else firstArtwork.addEventListener('load', useFirstArtwork, { once: true });
 
   // Keep the protagonists first, then rotate through the revealed cast.
   timer = window.setInterval(() => {
