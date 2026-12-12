@@ -48,7 +48,7 @@ const ridge = createTerrainTile({
   segmentsX: 2, segmentsZ: 2, tileSize: 20, seaLevel: -10, rockSlope: 0.2
 });
 assert.equal(ridge.geometry.attributes.position.array[13], 40);
-const centerColor = ridge.geometry.attributes.color.array.slice(12, 15);
+const centerColor = ridge.geometry.attributes.color.array.slice(3, 6);
 const flatColor = flat.geometry.attributes.color.array.slice(0, 3);
 assert.ok(centerColor[0] > flatColor[0], 'steep terrain blends toward exposed rock');
 
