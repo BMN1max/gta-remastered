@@ -25,7 +25,7 @@ Example config:
   "tileSize": 512,
   "segmentsPerTile": 32,
   "worldOriginX": 0,
-  "worldNorthZ": 6144,
+  "worldNorthZ": 0,
   "minGX": 0,
   "maxGX": 2,
   "minGZ": 0,
