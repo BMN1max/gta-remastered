@@ -64,7 +64,8 @@ async function createWorld(){
  const a=chars.active.motor;rig.x=a.x;rig.y=3.2;rig.z=a.z-8;
  console.info('Leonida world ready',world.counts);
 }
-function resize(){if(!renderer)return;const w=innerWidth,h=innerHeight;renderer.setSize(w,h,false);camera.aspect=w/h;camera.updateProjectionMatrix();}
+function resize(){if(!renderer)return;const shell=$('#game-shell');const rect=shell?.getBoundingClientRect();const w=Math.max(1,Math.round(rect?.width||document.documentElement.clientWidth||innerWidth));const h=Math.max(1,Math.round(rect?.height||document.documentElement.clientHeight||innerHeight));renderer.setSize(w,h,false);if(camera){camera.aspect=w/h;camera.updateProjectionMatrix();}}
+function watchViewport(){resize();addEventListener('resize',resize,{passive:true});addEventListener('orientationchange',()=>setTimeout(resize,120),{passive:true});if(window.visualViewport){visualViewport.addEventListener('resize',resize,{passive:true});visualViewport.addEventListener('scroll',resize,{passive:true});}if(window.ResizeObserver){const observer=new ResizeObserver(resize);observer.observe($('#game-shell'));}}
 function forwardVector(yaw){return v(Math.sin(yaw),0,Math.cos(yaw));}
 function setupInput(){
  let orientationRequested=false;
@@ -188,7 +189,7 @@ async function start(){
   try{hud=createHud($('#gtvi-hud'));}catch(e){hud=null;console.warn('HUD unavailable; continuing without it.',e);}
   if('serviceWorker'in navigator){try{await navigator.serviceWorker.register('/sw.js');await navigator.serviceWorker.ready;}catch(e){console.warn('Offline map cache unavailable.',e);}}
   setLoadingStep(48,'Streaming roads, coastline and city blocks…');
-  await createWorld();setLoadingStep(88,'Preparing characters and vehicles…');setupInput();syncVisibility();updateButtons();addEventListener('resize',resize);
+  await createWorld();setLoadingStep(88,'Preparing characters and vehicles…');setupInput();syncVisibility();updateButtons();watchViewport();
   window.__gta={get chars(){return chars;},get rig(){return rig;},get world(){return world;},switchCharacter,toggleVehicle};   // test hook (read-only handles)
   setLoadingStep(100,'Leonida is ready. Enjoy the ride.');setTimeout(()=>loading.classList.add('done'),260);requestAnimationFrame(animate);
  }catch(e){console.error(e);errorBox.hidden=false;errorBox.textContent='3D prototype could not start: '+e.message;loading.classList.add('done');}
