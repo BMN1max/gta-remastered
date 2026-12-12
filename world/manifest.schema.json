@@ -1,0 +1,53 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://bmnng.vercel.app/world/manifest.schema.json",
+  "title": "GTA Remastered world tile manifest",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["version", "tileSize", "worldSize", "tiles"],
+  "properties": {
+    "version": { "const": 1 },
+    "tileSize": { "const": 512 },
+    "worldSize": { "const": 60000 },
+    "attribution": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["source", "license", "attribution"],
+        "properties": {
+          "source": { "type": "string", "minLength": 1 },
+          "license": { "type": "string", "minLength": 1 },
+          "attribution": { "type": "string", "minLength": 1 },
+          "url": { "type": "string", "format": "uri" }
+        },
+        "additionalProperties": false
+      }
+    },
+    "tiles": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["id", "x", "z", "url"],
+        "properties": {
+          "id": { "type": "string", "minLength": 1 },
+          "gx": { "type": "integer" },
+          "gz": { "type": "integer" },
+          "x": { "type": "number" },
+          "z": { "type": "number" },
+          "url": { "type": "string", "minLength": 1 },
+          "layers": {
+            "type": "array",
+            "items": {
+              "enum": ["terrain", "structures", "streets", "nature", "water", "collision", "navigation", "poi"]
+            },
+            "uniqueItems": true
+          },
+          "lod": { "type": "integer", "minimum": 0, "maximum": 2 },
+          "bytes": { "type": "integer", "minimum": 0 },
+          "sha256": { "type": "string", "pattern": "^[a-f0-9]{64}$" }
+        },
+        "additionalProperties": false
+      }
+    }
+  }
+}
