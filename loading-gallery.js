@@ -1,5 +1,5 @@
 /* GTA Remastered loading artwork carousel.
-   Artwork is served from Rockstar Games' official GTA VI media gallery. */
+   Uses Rockstar Games' official GTA VI artwork with resilient preloading. */
 (() => {
   const root = document.getElementById('loading');
   const image = document.getElementById('loading-art-image');
@@ -8,59 +8,78 @@
   if (!root || !image) return;
 
   const slides = [
-    { name: 'JASON & LUCIA', line: 'TWO PROTAGONISTS. ONE LEONIDA.', src: 'https://www.rockstargames.com/VI/_next/static/media/Jason_and_Lucia_01_landscape.12x2gvspcm_3m.jpg?akim=1&imdensity=1&imwidth=3840' },
-    { name: 'CAL HAMPTON', line: 'THE KEYS HAVE THEIR SECRETS.', src: 'https://www.rockstargames.com/VI/_next/static/media/Cal_Hampton_landscape.17k7bnt3myg.2.jpg?akim=1&imdensity=1&imwidth=3840' },
-    { name: 'BOOBIE IKE', line: 'VICE CITY NEVER SLEEPS.', src: 'https://www.rockstargames.com/VI/_next/static/media/Boobie_Ike_landscape.0ldnbn87k-8mq.jpg?akim=1&imdensity=1&imwidth=3840' },
-    { name: "DRE'QUAN PRIEST", line: 'CHASE THE NEXT BIG THING.', src: 'https://www.rockstargames.com/VI/_next/static/media/DreQuan_Priest_landscape.0_b7hszyze6cy.jpg?akim=1&imdensity=1&imwidth=3840' },
-    { name: 'REAL DIMEZ', line: 'MAKE SOME NOISE IN LEONIDA.', src: 'https://www.rockstargames.com/VI/_next/static/media/Real_Dimez_landscape.0637akp_a5a_q.jpg?akim=1&imdensity=1&imwidth=3840' },
-    { name: 'RAUL BAUTISTA', line: 'EVERY SCORE HAS A PRICE.', src: 'https://www.rockstargames.com/VI/_next/static/media/Raul_Bautista_landscape.11_3hd0fr69~j.jpg?akim=1&imdensity=1&imwidth=3840' },
-    { name: 'BRIAN HEDER', line: 'OLD HANDS. NEW TROUBLE.', src: 'https://www.rockstargames.com/VI/_next/static/media/Brian_Heder_landscape.0a-egj5b8yo1q.jpg?akim=1&imdensity=1&imwidth=3840' }
+    { name: 'JASON & LUCIA', line: 'TWO PROTAGONISTS. ONE LEONIDA.', src: 'https://www.rockstargames.com/VI/_next/static/media/Jason_and_Lucia_01_landscape.12x2gvspcm_3m.jpg?akim=1&imdensity=1&imwidth=1600' },
+    { name: 'CAL HAMPTON', line: 'THE KEYS HAVE THEIR SECRETS.', src: 'https://www.rockstargames.com/VI/_next/static/media/Cal_Hampton_landscape.17k7bnt3myg.2.jpg?akim=1&imdensity=1&imwidth=1600' },
+    { name: 'BOOBIE IKE', line: 'VICE CITY NEVER SLEEPS.', src: 'https://www.rockstargames.com/VI/_next/static/media/Boobie_Ike_landscape.0ldnbn87k-8mq.jpg?akim=1&imdensity=1&imwidth=1600' },
+    { name: "DRE'QUAN PRIEST", line: 'CHASE THE NEXT BIG THING.', src: 'https://www.rockstargames.com/VI/_next/static/media/DreQuan_Priest_landscape.0_b7hszyze6cy.jpg?akim=1&imdensity=1&imwidth=1600' },
+    { name: 'REAL DIMEZ', line: 'MAKE SOME NOISE IN LEONIDA.', src: 'https://www.rockstargames.com/VI/_next/static/media/Real_Dimez_landscape.0637akp_a5a_q.jpg?akim=1&imdensity=1&imwidth=1600' },
+    { name: 'RAUL BAUTISTA', line: 'EVERY SCORE HAS A PRICE.', src: 'https://www.rockstargames.com/VI/_next/static/media/Raul_Bautista_landscape.11_3hd0fr69~j.jpg?akim=1&imdensity=1&imwidth=1600' },
+    { name: 'BRIAN HEDER', line: 'OLD HANDS. NEW TROUBLE.', src: 'https://www.rockstargames.com/VI/_next/static/media/Brian_Heder_landscape.0a-egj5b8yo1q.jpg?akim=1&imdensity=1&imwidth=1600' }
   ];
 
   let index = 0;
   let timer = null;
   let stopped = false;
+  let changing = false;
   const cache = slides.map((slide) => {
     const preload = new Image();
     preload.decoding = 'async';
+    preload.loading = 'eager';
     preload.src = slide.src;
     return preload;
   });
 
-  function show(next) {
-    if (stopped || next === index) return;
+  function setCaption(slide) {
+    if (character) character.textContent = slide.name;
+    if (kicker) kicker.textContent = slide.line;
+  }
+
+  function show(next, attempts = 0) {
+    if (stopped || changing || attempts >= slides.length) return;
     const target = (next + slides.length) % slides.length;
+    if (target === index) return;
     const slide = slides[target];
     const preload = cache[target];
-    const apply = () => {
-      if (stopped) return;
+    if (preload.complete && preload.naturalWidth > 0) {
+      changing = true;
       image.classList.remove('is-active');
       window.setTimeout(() => {
-        if (stopped) return;
+        if (stopped) { changing = false; return; }
         image.src = slide.src;
         image.alt = 'Grand Theft Auto VI official character artwork: ' + slide.name;
-        if (character) character.textContent = slide.name;
-        if (kicker) kicker.textContent = slide.line;
-        image.onload = () => image.classList.add('is-active');
-        if (image.complete && image.naturalWidth) image.classList.add('is-active');
-        index = target;
+        setCaption(slide);
+        const reveal = () => {
+          image.classList.add('is-active');
+          index = target;
+          changing = false;
+        };
+        if (image.complete && image.naturalWidth > 0) reveal();
+        else {
+          image.onload = reveal;
+          image.onerror = () => { changing = false; show(target + 1, attempts + 1); };
+        }
       }, 180);
-    };
-    if (preload.complete && preload.naturalWidth) apply();
-    else { preload.onload = apply; preload.onerror = () => { index = target; }; }
+      return;
+    }
+    if (!preload.complete) {
+      preload.onload = () => show(target, attempts);
+      preload.onerror = () => show(target + 1, attempts + 1);
+      return;
+    }
+    show(target + 1, attempts + 1);
   }
 
   image.src = slides[0].src;
   image.alt = 'Grand Theft Auto VI official artwork featuring Jason and Lucia';
   image.onload = () => image.classList.add('is-active');
-  image.onerror = () => { image.classList.remove('is-active'); image.removeAttribute('src'); };
-  if (image.complete && image.naturalWidth) image.classList.add('is-active');
-  if (character) character.textContent = slides[0].name;
-  if (kicker) kicker.textContent = slides[0].line;
+  if (image.complete && image.naturalWidth > 0) image.classList.add('is-active');
+  setCaption(slides[0]);
 
-  // The two protagonists always lead. Additional character artworks follow
-  // while the world is being prepared; the game’s real progress remains untouched.
-  timer = window.setInterval(() => show(index + 1), 2600);
+  // Keep the protagonists first, then rotate through the revealed cast.
+  timer = window.setInterval(() => {
+    if (!document.hidden) show(index + 1);
+  }, 3200);
+
   const stop = () => {
     if (stopped) return;
     stopped = true;
