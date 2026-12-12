@@ -51,7 +51,7 @@ export function createHud(root) {
       }
     }
     // Player heading marker.
-    ctx.save(); ctx.translate(cx,cy); ctx.rotate(-yaw);
+    ctx.save(); ctx.translate(cx,cy); ctx.rotate(yaw);
     ctx.shadowColor = "#000"; ctx.shadowBlur = 8;
     ctx.fillStyle = "#f3e9d6"; ctx.strokeStyle = "#e85c9b"; ctx.lineWidth = 2;
     ctx.beginPath(); ctx.moveTo(0,-10); ctx.lineTo(7,8); ctx.lineTo(0,5); ctx.lineTo(-7,8); ctx.closePath();
