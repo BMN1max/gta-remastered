@@ -118,8 +118,13 @@ export async function splitGeoJSON(collection, outputDir, options={}) {
     if(!Number.isFinite(bb.minX))continue;
     const gx0=Math.floor((Math.max(bb.minX,bounds.minX)-bounds.minX)/tileSize);
     const gz0=Math.floor((Math.max(bb.minZ,bounds.minZ)-bounds.minZ)/tileSize);
-    const gx1=Math.floor((Math.min(bb.maxX,bounds.maxX)-bounds.minX)/tileSize);
-    const gz1=Math.floor((Math.min(bb.maxZ,bounds.maxZ)-bounds.minZ)/tileSize);
+    const clippedMaxX=Math.min(bb.maxX,bounds.maxX);
+    const clippedMaxZ=Math.min(bb.maxZ,bounds.maxZ);
+    // Treat a non-zero extent ending exactly on a tile edge as belonging to
+    // the preceding tile too, but avoid creating a zero-width extra tile.
+    const edgeEpsilon=1e-9;
+    const gx1=Math.floor(((clippedMaxX>bb.minX?clippedMaxX-edgeEpsilon:clippedMaxX)-bounds.minX)/tileSize);
+    const gz1=Math.floor(((clippedMaxZ>bb.minZ?clippedMaxZ-edgeEpsilon:clippedMaxZ)-bounds.minZ)/tileSize);
     for(let gx=gx0;gx<=gx1;gx++)for(let gz=gz0;gz<=gz1;gz++){
       const tileBounds={minX:bounds.minX+gx*tileSize,minZ:bounds.minZ+gz*tileSize,maxX:Math.min(bounds.maxX,bounds.minX+(gx+1)*tileSize),maxZ:Math.min(bounds.maxZ,bounds.minZ+(gz+1)*tileSize)};
       const geometry=clipGeometry(feature.geometry,tileBounds);
