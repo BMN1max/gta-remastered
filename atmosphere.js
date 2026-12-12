@@ -45,7 +45,7 @@ void main(){
   if (d.y < 0.) c = mix(horizon, vec3(.30,.50,.58), clamp(-d.y * 5., 0., 1.));
   // sunset / sunrise: warm band hugging the horizon on the sun side
   float hz = exp(-abs(d.y) * 7.0);
-  c += vec3(.95, .42, .18) * warm * hz * (.25 + .75 * pow(max(dot(normalize(d.xz + 1e-4), normalize(sunDir.xz + 1e-4)), 0.), 3.));
+  c += vec3(.95, .42, .18) * warm * hz * (.25 + .75 * pow(max(dot(normalize(d.xz + vec2(1e-4)), normalize(sunDir.xz + vec2(1e-4))), 0.), 3.));
   vec3 nightSky = mix(vec3(.025,.035,.07), vec3(.01,.015,.035), smoothstep(0., .8, h));
   nightSky += vec3(.05,.06,.09) * hz;
   if (d.y > 0.) { vec2 sp = floor(d.xz / (d.y + .25) * 160.); nightSky += vec3(.9,.95,1.) * step(.9972, h21(sp)) * smoothstep(.05, .3, d.y); }
