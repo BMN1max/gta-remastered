@@ -24,7 +24,7 @@
       "z": -512,
       "url": "0_0.geojson",
       "featureCount": 1062,
-      "bytes": 1260838
+      "bytes": 1260110
     },
     {
       "id": "0_1",
@@ -34,7 +34,7 @@
       "z": 0,
       "url": "0_1.geojson",
       "featureCount": 1182,
-      "bytes": 1503052
+      "bytes": 1501128
     },
     {
       "id": "0_2",
@@ -44,7 +44,7 @@
       "z": 512,
       "url": "0_2.geojson",
       "featureCount": 1397,
-      "bytes": 1528648
+      "bytes": 1520874
     },
     {
       "id": "1_0",
@@ -54,7 +54,7 @@
       "z": -512,
       "url": "1_0.geojson",
       "featureCount": 1064,
-      "bytes": 1240474
+      "bytes": 1239486
     },
     {
       "id": "1_1",
@@ -64,7 +64,7 @@
       "z": 0,
       "url": "1_1.geojson",
       "featureCount": 2823,
-      "bytes": 2812718
+      "bytes": 2811054
     },
     {
       "id": "1_2",
@@ -74,7 +74,7 @@
       "z": 512,
       "url": "1_2.geojson",
       "featureCount": 1107,
-      "bytes": 1230381
+      "bytes": 1228431
     },
     {
       "id": "2_0",
@@ -84,7 +84,7 @@
       "z": -512,
       "url": "2_0.geojson",
       "featureCount": 11,
-      "bytes": 17308
+      "bytes": 17282
     },
     {
       "id": "2_1",
@@ -94,7 +94,7 @@
       "z": 0,
       "url": "2_1.geojson",
       "featureCount": 472,
-      "bytes": 420231
+      "bytes": 420153
     },
     {
       "id": "2_2",
@@ -104,7 +104,7 @@
       "z": 512,
       "url": "2_2.geojson",
       "featureCount": 58,
-      "bytes": 64313
+      "bytes": 64261
     }
   ]
 }
