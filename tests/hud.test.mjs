@@ -3,7 +3,8 @@ import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 const [hud, game, world, index, css] = await Promise.all([
  readFile(new URL('../hud.js', import.meta.url), 'utf8'),
- readFile(new URL('../game.js', import.meta.url), 'utf8'),\n readFile(new URL('../leonida-world.js', import.meta.url), 'utf8'),
+ readFile(new URL('../game.js', import.meta.url), 'utf8'),
+ readFile(new URL('../leonida-world.js', import.meta.url), 'utf8'),
  readFile(new URL('../index.html', import.meta.url), 'utf8'),
  readFile(new URL('../hud.css', import.meta.url), 'utf8')
 ]);
