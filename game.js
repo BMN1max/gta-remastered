@@ -53,7 +53,7 @@ function createCar(x,z,color=0x8d2524){
 async function createWorld(){
  scene=new THREE.Scene();
  const mobile=matchMedia('(pointer:coarse)').matches;
- world=await createLeonidaWorld(THREE,scene,renderer,{mobile});
+ world=await createLeonidaWorld(THREE,scene,renderer,{mobile,onProgress:(percent,label)=>setLoadingStep(percent,label)});
  worldBounds=world.bounds;
  const collide=(x,z,r)=>{const c=world.collide(x,z,r);return{x:clamp(c.x,worldBounds.minX,worldBounds.maxX),z:clamp(c.z,worldBounds.minZ,worldBounds.maxZ),hit:c.hit};};
  chars=createCharacterManager(ROSTER,{x:world.start.x,z:world.start.z,yaw:0},collide);
@@ -192,6 +192,6 @@ async function start(){
   await createWorld();setLoadingStep(88,'Preparing characters and vehicles…');setupInput();syncVisibility();updateButtons();watchViewport();
   window.__gta={get chars(){return chars;},get rig(){return rig;},get world(){return world;},switchCharacter,toggleVehicle};   // test hook (read-only handles)
   setLoadingStep(100,'Leonida is ready. Enjoy the ride.');setTimeout(()=>loading.classList.add('done'),260);requestAnimationFrame(animate);
- }catch(e){console.error(e);errorBox.hidden=false;errorBox.textContent='3D prototype could not start: '+e.message;loading.classList.add('done');}
+ }catch(e){console.error('GTA Remastered startup failed:',e);errorBox.hidden=false;errorBox.textContent='The world could not finish loading. Check your connection and tap Reload. Details: '+(e?.message||'Unknown startup error');loading.classList.add('done');}
 }
 start();
