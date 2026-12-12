@@ -114,8 +114,10 @@ Do not use Rockstar game rips or map textures as distributable game assets. Comm
 
 ### Phase 1 — data pipeline
 - [x] Add a projected-GeoJSON tile splitter with line and polygon clipping.
-- [ ] Choose the geographic source region and confirm licences.
-- Extend the offline pipeline to clip terrain, OSM roads/buildings/land use and water into 512 m tiles.
+- [x] Generate a first 3 × 3 (1,536 m × 1,536 m) vector-data slice from the pinned Open GTA 6 Map source; nine tiles contain 9,176 clipped features.
+- [x] Record the exact CC BY 4.0 source commit and attribution in the slice folder.
+- [ ] Select and build the full 60 km world geography beyond this initial prototype-centred slice.
+- Extend the offline pipeline to include terrain, roads/buildings/land use and water into 512 m tiles.
 - Generate manifest, attribution metadata, collision and navigation data.
 - Produce one representative 3 × 3 tile pack before scaling to all 13,924 cells.
 
