@@ -142,7 +142,8 @@ function update(dt){
   let dx=fwd.x*fi+right.x*ri,dz=fwd.z*fi+right.z*ri;const len=Math.hypot(dx,dz);
   const mag=Math.min(1,len);if(len>0){dx/=len;dz/=len;}
   const stick=Math.hypot(moveX,moveY);
-  const sprint=keys.has('shift')||sprintHeld||stick>.93;\n  stamina=clamp(stamina+(sprint&&mag>.1?-30:22)*dt,0,100);
+  const sprint=keys.has('shift')||sprintHeld||stick>.93;
+  stamina=clamp(stamina+(sprint&&mag>.1?-30:22)*dt,0,100);
   stepMotor(active.motor,{dirX:dx,dirZ:dz,mag,sprint},dt,chars.collide);
  }
  chars.stepInactive(dt);
@@ -162,7 +163,10 @@ function update(dt){
 }
 function animate(t){
  requestAnimationFrame(animate);const dt=Math.min((t-lastFrame)/1000||0,.04);lastFrame=t;update(dt);
- const a=chars.active, player=a.mode==='driving'?car.position:a.motor;\n if(world)world.update(dt,a.mode==='driving'?car.position:{x:a.motor.x,y:0,z:a.motor.z},camera);\n if(hud&&world){const nearVehicle=a.mode==='foot'&&Math.hypot(car.position.x-a.motor.x,car.position.z-a.motor.z)<5;const hour=world.hour??12;const hh=Math.floor(hour),mm=Math.floor((hour-hh)*60);const heading=((Math.round(((cameraYaw%(Math.PI*2))+Math.PI*2)%(Math.PI*2)/(Math.PI/4))%8)+8)%8;hud.update({player,yaw:a.mode==='driving'?car.rotation.y:a.motor.yaw,world,driving:a.mode==='driving',speed:carSpeed,stamina,health:a.motor.health??100,wanted:0,nearVehicle,area:'LEONIDA',time:String(hh).padStart(2,'0')+':'+String(mm).padStart(2,'0'),heading:['N','NE','E','SE','S','SW','W','NW'][heading]});}\n renderer.render(scene,camera);
+ const a=chars.active, player=a.mode==='driving'?car.position:a.motor;
+ if(world)world.update(dt,a.mode==='driving'?car.position:{x:a.motor.x,y:0,z:a.motor.z},camera);
+ if(hud&&world){const nearVehicle=a.mode==='foot'&&Math.hypot(car.position.x-a.motor.x,car.position.z-a.motor.z)<5;const hour=world.hour??12;const hh=Math.floor(hour),mm=Math.floor((hour-hh)*60);const heading=((Math.round(((cameraYaw%(Math.PI*2))+Math.PI*2)%(Math.PI*2)/(Math.PI/4))%8)+8)%8;hud.update({player,yaw:a.mode==='driving'?car.rotation.y:a.motor.yaw,world,driving:a.mode==='driving',speed:carSpeed,stamina,health:a.motor.health??100,wanted:0,nearVehicle,area:'LEONIDA',time:String(hh).padStart(2,'0')+':'+String(mm).padStart(2,'0'),heading:['N','NE','E','SE','S','SW','W','NW'][heading]});}
+ renderer.render(scene,camera);
 }
 async function start(){
  try{
@@ -171,7 +175,8 @@ async function start(){
   renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;
   renderer.outputColorSpace=THREE.SRGBColorSpace;renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.05;
   camera=new THREE.PerspectiveCamera(68,innerWidth/innerHeight,.25,5000);camera.position.set(0,4,16);
-  hud=createHud($('#gtvi-hud'));\n  if('serviceWorker'in navigator){try{await navigator.serviceWorker.register('/sw.js');await navigator.serviceWorker.ready;}catch(e){console.warn('Offline map cache unavailable.',e);}}
+  hud=createHud($('#gtvi-hud'));
+  if('serviceWorker'in navigator){try{await navigator.serviceWorker.register('/sw.js');await navigator.serviceWorker.ready;}catch(e){console.warn('Offline map cache unavailable.',e);}}
   const loadingNote=loading.querySelector('small');if(loadingNote)loadingNote.textContent='Loading Leonida roads, coastline and city blocks…';
   await createWorld();setupInput();syncVisibility();updateButtons();addEventListener('resize',resize);
   window.__gta={get chars(){return chars;},get rig(){return rig;},get world(){return world;},switchCharacter,toggleVehicle};   // test hook (read-only handles)
