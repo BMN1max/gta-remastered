@@ -64,7 +64,12 @@ export function createWorldStreamer(options) {
   const unloadRadius = options.unloadRadius ?? (mobile ? 1450 : 2200);
   const maxConcurrent = options.maxConcurrent ?? (mobile ? 2 : 4);
   const retryDelayMs = options.retryDelayMs ?? 5000;
-  if (!(unloadRadius > loadRadius) || maxConcurrent < 1) throw new RangeError('unloadRadius must exceed loadRadius and maxConcurrent must be positive');
+  if (!Number.isFinite(loadRadius) || loadRadius <= 0 ||
+      !Number.isFinite(unloadRadius) || unloadRadius <= loadRadius ||
+      !Number.isInteger(maxConcurrent) || maxConcurrent < 1 ||
+      !Number.isFinite(retryDelayMs) || retryDelayMs < 0) {
+    throw new RangeError('Expected positive loadRadius, larger unloadRadius, positive integer maxConcurrent and non-negative retryDelayMs');
+  }
 
   const cells = new Map();
   const entries = new Map();
@@ -103,9 +108,12 @@ export function createWorldStreamer(options) {
     while (activeLoads < maxConcurrent && queue.length) {
       queue.sort((a, b) => a.distance - b.distance);
       const entry = queue.shift();
+      if (!entry) continue;
       queued.delete(entry.id);
-      if (!entry || entry.state === 'loading' || entry.state === 'loaded') continue;
-      if (entry.distance > unloadRadius) continue;
+      if (entry.state === 'loading' || entry.state === 'loaded') continue;
+      // A queued tile may have become stale while another request was in flight.
+      // Do not spend bandwidth loading it unless it is still inside the load radius.
+      if (entry.distance > loadRadius) continue;
       emit(entry, 'loading');
       activeLoads++;
       Promise.resolve().then(() => loader.loadAsync(entry.tile.url)).then(gltf => {
@@ -150,6 +158,14 @@ export function createWorldStreamer(options) {
     }
 
     const candidateIds = new Set();
+    // Drop stale queued work before adding this frame's priorities.
+    for (let i = queue.length - 1; i >= 0; i--) {
+      const queuedEntry = queue[i];
+      if (Math.hypot(queuedEntry.tile.x - focus.x, queuedEntry.tile.z - focus.z) > loadRadius) {
+        queue.splice(i, 1);
+        queued.delete(queuedEntry.id);
+      }
+    }
     for (const tile of candidates) {
       const id = keyOf(tile);
       candidateIds.add(id);
