@@ -3,6 +3,6 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "test": "node tests/city-gen.test.mjs && node tests/world-smoke.test.mjs && node tests/characters.test.mjs && node tests/wiring.test.mjs"
+    "test": "node tests/city-gen.test.mjs && node tests/world-smoke.test.mjs && node tests/characters.test.mjs && node tests/wiring.test.mjs && node tests/hud.test.mjs && node tests/orientation.test.mjs"
   }
 }
