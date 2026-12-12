@@ -107,12 +107,15 @@ Do not use Rockstar game rips or map textures as distributable game assets. Comm
 
 ### Phase 0 — foundation (this branch)
 - Record the actual current map extent and the architectural target.
-- Add a tested, renderer-agnostic GLB tile streamer.
+- Add a renderer-agnostic GLB tile streamer and stale-request handling.
+- Add a projected-GeoJSON clipping pipeline for independent 512 m tile payloads.
+- Add regression tests for both systems; execute them in a Node environment before calling the phase verified.
 - Do not change current gameplay or replace the working map yet.
 
 ### Phase 1 — data pipeline
-- Choose the geographic source region and confirm licences.
-- Build an offline pipeline that clips terrain, OSM roads/buildings/land use and water into 512 m tiles.
+- [x] Add a projected-GeoJSON tile splitter with line and polygon clipping.
+- [ ] Choose the geographic source region and confirm licences.
+- Extend the offline pipeline to clip terrain, OSM roads/buildings/land use and water into 512 m tiles.
 - Generate manifest, attribution metadata, collision and navigation data.
 - Produce one representative 3 × 3 tile pack before scaling to all 13,924 cells.
 
