@@ -53,6 +53,7 @@
   image.src = slides[0].src;
   image.alt = 'Grand Theft Auto VI official artwork featuring Jason and Lucia';
   image.onload = () => image.classList.add('is-active');
+  image.onerror = () => { image.classList.remove('is-active'); image.removeAttribute('src'); };
   if (image.complete && image.naturalWidth) image.classList.add('is-active');
   if (character) character.textContent = slides[0].name;
   if (kicker) kicker.textContent = slides[0].line;
