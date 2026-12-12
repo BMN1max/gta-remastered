@@ -75,7 +75,7 @@ export function buildHeightfieldTiles(grid, options = {}) {
   const west = worldOriginX;
   const east = west + grid.ncols * grid.cellsize;
   const north = worldNorthZ;
-  const south = north - grid.nrows * grid.cellsize;
+  const south = north + grid.nrows * grid.cellsize;
   const tiles = [];
   for (let gz = minGZ; gz <= maxGZ; gz++) {
     for (let gx = minGX; gx <= maxGX; gx++) {
@@ -84,13 +84,13 @@ export function buildHeightfieldTiles(grid, options = {}) {
       const xEnd = x + tileSize;
       const zEnd = z + tileSize;
       if (x < west - 1e-7 || xEnd > east + 1e-7 ||
-          z < south - 1e-7 || zEnd > north + 1e-7) {
+          z < north - 1e-7 || zEnd > south + 1e-7) {
         throw new RangeError('Requested tile lies outside the source elevation grid');
       }
       const heights = [];
       for (let row = 0; row <= segmentsPerTile; row++) {
         const worldZ = z + row * spacing;
-        const sourceRow = (north - worldZ) / grid.cellsize - 0.5;
+        const sourceRow = (worldZ - north) / grid.cellsize - 0.5;
         for (let col = 0; col <= segmentsPerTile; col++) {
           const worldX = x + col * spacing;
           const sourceCol = (worldX - west) / grid.cellsize - 0.5;
