@@ -1,7 +1,7 @@
-const CACHE='gtvi-remastered-leonida-v12';
+const CACHE='gtvi-remastered-leonida-v13';
 const CACHE_PREFIX='gtvi-remastered-leonida-';
 const DATA_PREFIX='/fbritoferreira/gta6/0ca313cea7669f199317cad818b9499f43aa8b26/public/data/';
-const SHELL=['/','/index.html','/style.css','/hud.css','/loading-gallery.css','/loading-gallery.js','/hud.js','/orientation.js','/game.js','/leonida-world.js','/geom.js','/movement.js','/camera-rig.js','/roster.js','/characters-view.js','/arch.js','/city-gen.js','/textures.js','/atmosphere.js','/manifest.webmanifest','/assets/gta-remastered-icon.svg','/assets/gta-remastered-icon-192.png'];
+const SHELL=['/','/index.html','/style.css','/hud.css','/loading-gallery.css','/loading-gallery.js','/hud.js','/orientation.js','/game.js','/leonida-world.js','/geom.js','/movement.js','/camera-rig.js','/roster.js','/characters-view.js','/arch.js','/city-gen.js','/textures.js','/atmosphere.js','/manifest.webmanifest','/assets/loading-fallback.svg','/assets/gta-remastered-icon.svg','/assets/gta-remastered-icon-192.png'];
 const CACHEABLE_EXTERNAL_HOSTS=new Set(['cdn.jsdelivr.net','tevy.dev']);
 
 self.addEventListener('install',e=>e.waitUntil((async()=>{
