@@ -1,6 +1,6 @@
-const CACHE='gtvi-remastered-leonida-v6';
+const CACHE='gtvi-remastered-leonida-v7';
 const DATA_PREFIX='/fbritoferreira/gta6/0ca313cea7669f199317cad818b9499f43aa8b26/public/data/';
-const SHELL=['/','/index.html','/style.css','/game.js','/leonida-world.js','/geom.js','/movement.js','/camera-rig.js','/roster.js','/characters-view.js','/arch.js','/city-gen.js','/textures.js','/atmosphere.js','/manifest.webmanifest','/assets/gta-remastered-icon.svg','/assets/gta-remastered-icon-192.png'];
+const SHELL=['/','/index.html','/style.css','/hud.css','/hud.js','/game.js','/leonida-world.js','/geom.js','/movement.js','/camera-rig.js','/roster.js','/characters-view.js','/arch.js','/city-gen.js','/textures.js','/atmosphere.js','/manifest.webmanifest','/assets/gta-remastered-icon.svg','/assets/gta-remastered-icon-192.png'];
 self.addEventListener('install',e=>e.waitUntil(caches.open(CACHE).then(c=>c.addAll(SHELL)).then(()=>self.skipWaiting())));
 self.addEventListener('activate',e=>e.waitUntil(caches.keys().then(keys=>Promise.all(keys.filter(k=>k!==CACHE).map(k=>caches.delete(k)))).then(()=>self.clients.claim())));
 self.addEventListener('fetch',e=>{
