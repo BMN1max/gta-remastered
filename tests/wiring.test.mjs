@@ -18,7 +18,7 @@ t('every local import resolves to a file, and no module imports a missing export
 t('service worker shell lists every local runtime module', () => {
   const sw = read('sw.js');
   for (const f of fs.readdirSync(root).filter(f => f.endsWith('.js') && f !== 'sw.js')) assert.ok(sw.includes(`'/${f}'`), `sw.js does not cache /${f}`);
-  assert.ok(/gta-remastered-leonida-v\d+/.test(sw));
+  assert.ok(/gtvi-remastered-leonida-v\d+/.test(sw));
 });
 t('game.js uses only exports that exist', async () => {
   const src = read('game.js'), mods = { './movement.js': ['speedForInput', 'stepMotor'], './camera-rig.js': ['createRig', 'stepRig'], './roster.js': ['ROSTER', 'createCharacterManager'], './characters-view.js': ['createCharacterView'], './leonida-world.js': ['createLeonidaWorld'] };
