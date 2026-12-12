@@ -11,3 +11,10 @@ test('landscape mode is requested from a real user gesture and degrades safely',
  assert.match(orientation,/catch \(error\)/);
  assert.match(manifest,/"orientation":\s*"landscape"/);
 });
+
+test('mobile viewport changes resize the game renderer and camera',()=>{
+ assert.match(game,/function watchViewport\(\)/);
+ assert.match(game,/visualViewport\.addEventListener\('resize',resize/);
+ assert.match(game,/new ResizeObserver\(resize\)/);
+ assert.match(game,/rect\?\.width/);
+});
