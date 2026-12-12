@@ -18,6 +18,8 @@ export function createHud(root) {
   const compass = $("#hud-compass");
   const mapLabel = $("#hud-map-label");
   let lastMap = 0;
+  let roadSource = null;
+  let roadEntries = [];
   const clamp = (n, a, b) => Math.max(a, Math.min(b, n));
   const fmt = (n) => String(Math.max(0, Math.round(n))).padStart(2, "0");
 
@@ -33,9 +35,27 @@ export function createHud(root) {
     for (let y = 0; y < h; y += 22) { ctx.beginPath(); ctx.moveTo(0,y); ctx.lineTo(w,y); ctx.stroke(); }
     const range = 190, scale = w / (range * 2);
     const roads = world?.roads || [];
-    for (const road of roads) {
+    // Build cheap bounds once. The source contains thousands of city roads; never
+    // scan every road's full point list on every minimap refresh.
+    if (roads !== roadSource) {
+      roadSource = roads;
+      roadEntries = roads.map((road) => {
+        const pts = road.pts;
+        if (!pts || pts.length < 2) return null;
+        let minX = Infinity, maxX = -Infinity, minZ = Infinity, maxZ = -Infinity;
+        for (const p of pts) {
+          minX = Math.min(minX, p[0]); maxX = Math.max(maxX, p[0]);
+          minZ = Math.min(minZ, p[1]); maxZ = Math.max(maxZ, p[1]);
+        }
+        return { road, minX, maxX, minZ, maxZ };
+      }).filter(Boolean);
+    }
+    const pad = range + 12;
+    for (const entry of roadEntries) {
+      if (entry.maxX < player.x - pad || entry.minX > player.x + pad ||
+          entry.maxZ < player.z - pad || entry.minZ > player.z + pad) continue;
+      const road = entry.road;
       const pts = road.pts;
-      if (!pts || pts.length < 2) continue;
       let drawing = false;
       for (let i = 0; i < pts.length; i++) {
         const px = cx + (pts[i][0] - player.x) * scale;
@@ -83,7 +103,7 @@ export function createHud(root) {
     compass.textContent = state.heading || "N";
     mapLabel.textContent = state.area || "LEONIDA";
     const now = performance.now();
-    if (now - lastMap > 160) {
+    if (now - lastMap > 500) {
       drawMap(state.player, state.yaw || 0, state.world);
       lastMap = now;
     }
