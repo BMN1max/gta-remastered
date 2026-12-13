@@ -61,14 +61,17 @@ export function createPackStore({ baseUrl = 'assets/animations/', fetchImpl = (.
 
 /* Skeleton of a loaded character in the manifest's bone order, using the bones' REST transforms.
    Call before any animation is played on the character. */
-export function skeletonFromObject(root, manifestSkeleton) {
+export function skeletonFromObject(root, manifestSkeleton, rest = null) {
   const out = [];
   for (const b of manifestSkeleton) {
     const bone = root.getObjectByName(b.name);
     if (!bone) return { ok: false, reason: `missing bone '${b.name}'` };
     const pn = b.parent < 0 ? null : manifestSkeleton[b.parent].name;
-    if (pn && bone.parent?.name !== pn) return { ok: false, reason: `bone '${b.name}' parent is '${bone.parent?.name}', expected '${pn}'` };
-    out.push({ name: b.name, parent: b.parent, t: [bone.position.x, bone.position.y, bone.position.z], q: [bone.quaternion.x, bone.quaternion.y, bone.quaternion.z, bone.quaternion.w] });
+    const r = rest?.get(b.name);                                   // synchronous snapshot taken at load time (preferred)
+    const parentName = r ? r.parent : bone.parent?.name;
+    if (pn && parentName !== pn) return { ok: false, reason: `bone '${b.name}' parent is '${parentName}', expected '${pn}'` };
+    out.push(r ? { name: b.name, parent: b.parent, t: r.p, q: r.q }
+      : { name: b.name, parent: b.parent, t: [bone.position.x, bone.position.y, bone.position.z], q: [bone.quaternion.x, bone.quaternion.y, bone.quaternion.z, bone.quaternion.w] });
   }
   return { ok: true, skeleton: out };
 }
@@ -84,9 +87,9 @@ export function createAnimationLibrary(THREE, opts = {}) {
     ready: store.init().then(() => true, e => { console.warn('[animations] library unavailable:', e.message); return false; }),
     get manifest() { return store.manifest; },
     /* Returns { ok, reason }. */
-    registerCharacter(id, root) {
+    registerCharacter(id, root, rest = null) {
       const man = store.manifest; if (!man) return { ok: false, reason: 'manifest not loaded' };
-      const r = skeletonFromObject(root, man.skeleton);
+      const r = skeletonFromObject(root, man.skeleton, rest);
       if (!r.ok) return r;
       characters.set(id, r.skeleton);
       return { ok: true };

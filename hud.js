@@ -3,7 +3,7 @@
 export function createHud(root) {
   const $ = (s) => root.querySelector(s);
   const map = $("#hud-map");
-  const ctx = map?.getContext("2d");
+  const ctx = map.getContext("2d");
   const healthFill = $("#hud-health-fill");
   const staminaFill = $("#hud-stamina-fill");
   const healthValue = $("#hud-health-value");
@@ -83,27 +83,27 @@ export function createHud(root) {
   function update(state) {
     const hp = clamp(state.health ?? 100, 0, 100);
     const sp = clamp(state.stamina ?? 100, 0, 100);
-    if (healthFill) healthFill.style.width = hp + "%";
-    if (staminaFill) staminaFill.style.width = sp + "%";
-    if (healthValue) healthValue.textContent = fmt(hp);
-    if (staminaValue) staminaValue.textContent = fmt(sp);
+    healthFill.style.width = hp + "%";
+    staminaFill.style.width = sp + "%";
+    healthValue.textContent = fmt(hp);
+    staminaValue.textContent = fmt(sp);
     const wanted = clamp(state.wanted ?? 0, 0, 6);
-    if (stars) stars.textContent = "★".repeat(wanted) + "☆".repeat(6-wanted);
-    if (stars) stars.setAttribute("aria-label", wanted + " wanted stars");
+    stars.textContent = "★".repeat(wanted) + "☆".repeat(6-wanted);
+    stars.setAttribute("aria-label", wanted + " wanted stars");
     const driving = !!state.driving;
-    if (vehiclePanel) vehiclePanel.hidden = !driving;
+    vehiclePanel.hidden = !driving;
     if (driving) {
       const mph = Math.round(Math.abs(state.speed || 0) * 2.23694);
-      if (speed) speed.textContent = String(mph).padStart(3,"0");
-      if (gear) gear.textContent = state.speed < -0.5 ? "R" : mph < 2 ? "P" : mph < 18 ? "1" : mph < 38 ? "2" : mph < 62 ? "3" : "4";
+      speed.textContent = String(mph).padStart(3,"0");
+      gear.textContent = state.speed < -0.5 ? "R" : mph < 2 ? "P" : mph < 18 ? "1" : mph < 38 ? "2" : mph < 62 ? "3" : "4";
     }
-    if (hint) hint.textContent = state.driving ? "E  EXIT VEHICLE" : state.nearVehicle ? "E  ENTER VEHICLE" : "WASD / JOYSTICK  MOVE     DRAG  LOOK";
-    if (area) area.textContent = state.area || "LEONIDA";
-    if (clock) clock.textContent = state.time || "";
-    if (compass) compass.textContent = state.heading || "N";
-    if (mapLabel) mapLabel.textContent = state.area || "LEONIDA";
+    hint.textContent = state.driving ? "E  EXIT VEHICLE" : state.nearVehicle ? "E  ENTER VEHICLE" : "WASD / JOYSTICK  MOVE     DRAG  LOOK";
+    area.textContent = state.area || "LEONIDA";
+    clock.textContent = state.time || "12:00";
+    compass.textContent = state.heading || "N";
+    mapLabel.textContent = state.area || "LEONIDA";
     const now = performance.now();
-    if (map && ctx && state.player && state.world && now - lastMap > 500) {
+    if (now - lastMap > 500) {
       drawMap(state.player, state.yaw || 0, state.world);
       lastMap = now;
     }

@@ -12,6 +12,13 @@ const CLIP_PATTERNS = {
 /* library (optional): animation library from anim-library.js. It only FILLS slots the model's own GLB does not
    provide (e.g. a character exported with a single clip), and silently falls back to the previous behaviour if
    the skeleton does not match or the library cannot load. */
+/* REST pose of every bone, captured synchronously at load, before any animation can move the skeleton. */
+export function snapshotRest(root) {
+  const rest = new Map();
+  root.traverse(o => { if (o.isBone) rest.set(o.name, { p: [o.position.x, o.position.y, o.position.z], q: [o.quaternion.x, o.quaternion.y, o.quaternion.z, o.quaternion.w], parent: o.parent?.name }); });
+  return rest;
+}
+
 const LIB_SLOTS = { idle: 'Idle_Loop', walk: 'Walk_Loop', run: 'Jog_Fwd_Loop', sprint: 'Sprint_Loop', jump: 'Jump_Start', fall: 'Jump_Loop' };
 
 export function createCharacterView(THREE, GLTFLoader, def, library = null) {
@@ -25,6 +32,7 @@ export function createCharacterView(THREE, GLTFLoader, def, library = null) {
     avatar.traverse(n => { if (n.isMesh) { n.castShadow = true; n.receiveShadow = true; n.frustumCulled = true; } });
     const box = new THREE.Box3().setFromObject(avatar), h = box.max.y - box.min.y;
     if (h > 0.1) avatar.scale.setScalar(def.height / h);            // normalise to the character's real height
+    const rest = library ? snapshotRest(avatar) : null;
     view.root.add(avatar);
     view.mixer = new THREE.AnimationMixer(avatar);
     for (const [name, rx] of Object.entries(CLIP_PATTERNS)) {
@@ -35,13 +43,19 @@ export function createCharacterView(THREE, GLTFLoader, def, library = null) {
       view.actions[name] = action; view.avail[name] = true;
     }
     view.source = url === def.model ? 'authored' : 'stand-in';
-    if (library) fillFromLibrary(avatar).catch(e => console.warn(`[characters] ${def.id}: animation library not used (${e.message})`));
+    if (library) {
+      // A rig with no idle clip would stand in its bind (T) pose; keep it hidden until the library supplies one.
+      const needsIdle = !view.actions.idle;
+      if (needsIdle) { avatar.visible = false; view.revealTimer = setTimeout(() => { avatar.visible = true; console.warn(`[characters] ${def.id}: no idle animation after 8 s; showing bind pose`); }, 8000); }
+      fillFromLibrary(avatar, rest).then(() => { clearTimeout(view.revealTimer); avatar.visible = true; })
+        .catch(e => { clearTimeout(view.revealTimer); avatar.visible = true; console.warn(`[characters] ${def.id}: animation library not used (${e.message})`); });
+    }
     console.info(`[characters] ${def.id}: ${view.source} model (${Object.keys(view.actions).join(', ') || 'no clips'})`);
   }
 
-  async function fillFromLibrary(avatar) {
+  async function fillFromLibrary(avatar, rest) {
     if (!(await library.ready)) throw new Error('library unavailable');
-    const reg = library.registerCharacter(def.id, avatar);          // captures REST pose: must run before any clip plays
+    const reg = library.registerCharacter(def.id, avatar, rest);    // uses the load-time REST snapshot, never the live (possibly animated) pose
     if (!reg.ok) throw new Error(reg.reason);
     await library.ensurePack('core');
     for (const [slot, clipName] of Object.entries(LIB_SLOTS)) {

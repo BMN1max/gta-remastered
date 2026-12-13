@@ -53,7 +53,7 @@ export function stepRig(rig, t, o) {
     const hit = o.raycast(px, pz, rig.x, rig.z);
     if (hit != null) { const s = Math.max(0.05, hit - 0.06); rig.x = px + (rig.x - px) * s; rig.z = pz + (rig.z - pz) * s; }
   }
-  const fovT = o.reduceMotion ? 68 : 68 + (veh ? Math.min(speed, 34) / 34 * 12 : Math.min(speed, 7.6) / 7.6 * 5);
+  const fovT = 68 + (veh ? Math.min(speed, 34) / 34 * 12 : Math.min(speed, 7.6) / 7.6 * 5);
   rig.fov += (fovT - rig.fov) * (1 - Math.exp(-3 * dt));
   rig.lookX = t.x; rig.lookY = pivotY; rig.lookZ = t.z;
   return rig;

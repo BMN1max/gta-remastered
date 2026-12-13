@@ -11,20 +11,15 @@ import { createCharacterView } from './characters-view.js';
 import { createAnimationLibrary } from './anim-library.js';
 import { createHud } from './hud.js';
 import { createSettings } from './settings.js';
+import { requestLandscapeMode } from './orientation.js';
 
+const BUILD='2026-12-13 hud+characters+anim-v6';   // visible in the console and as window.__gta.build
 const $=s=>document.querySelector(s);
 const canvas=$('#game-canvas'),loading=$('#loading'),errorBox=$('#error');
-function setLoadingProgress(value,label){
- const p=Math.max(0,Math.min(1,Number(value)||0));
- const fill=$('#loading-progress-fill'),stage=$('#loading-stage'),percent=$('#loading-percent');
- if(fill)fill.style.width=(p*100).toFixed(0)+'%';
- if(stage&&label)stage.textContent=label.toUpperCase();
- if(percent)percent.textContent=Math.round(p*100)+'%';
-}
 let renderer,scene,camera;
-let timeIdx=0,world,car,chars,views={},rig=createRig(),vehicles=[],hud=null;
-let moveX=0,moveY=0,sprintHeld=false,gasHeld=false,brakeHeld=false,handbrakeHeld=false,steerLeftHeld=false,steerRightHeld=false,mouseDown=false,lastTouch=null,carSpeed=0,carSteer=0,lastFrame=0;
-let cameraYaw=0,cameraPitch=.18,lookInput=0,cameraSensitivity=1,cameraFollow=true,graphicsQuality='balanced',invertLookY=false,reduceCameraMotion=false;
+let timeIdx=0,world,car,chars,views={},rig=createRig(),vehicles=[],hud=null,hudFailed=false,stamina=100,landscapeAsked=false;
+let moveX=0,moveY=0,sprintHeld=false,mouseDown=false,lastTouch=null,carSpeed=0,carSteer=0,lastFrame=0;
+let cameraYaw=0,cameraPitch=.18,lookInput=0,cameraSensitivity=1,cameraFollow=true,graphicsQuality='balanced',invertLookY=false;
 const keys=new Set();
 let worldBounds={minX:-1370,maxX:410,minZ:-1260,maxZ:1240};
 const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
@@ -61,20 +56,40 @@ function createCar(x,z,color=0x8d2524){
 async function createWorld(){
  scene=new THREE.Scene();
  const mobile=matchMedia('(pointer:coarse)').matches;
- world=await createLeonidaWorld(THREE,scene,renderer,{mobile,onProgress:(p,label)=>setLoadingProgress(0.12+p*0.78,label)});
+ world=await createLeonidaWorld(THREE,scene,renderer,{mobile});
  worldBounds=world.bounds;
- hud=createHud(document.querySelector('#hud'));
  const collide=(x,z,r)=>{const c=world.collide(x,z,r);return{x:clamp(c.x,worldBounds.minX,worldBounds.maxX),z:clamp(c.z,worldBounds.minZ,worldBounds.maxZ),hit:c.hit};};
  chars=createCharacterManager(ROSTER,{x:world.start.x,z:world.start.z,yaw:0},collide);
  chars.collide=collide;
  const animLib=createAnimationLibrary(THREE,{baseUrl:'assets/animations/',maxResident:2});   // loads manifest only; packs on demand
- for(const c of chars.chars){const modelDef=mobile&&c.modelMobile?{...c,model:c.modelMobile}:c;views[c.id]=createCharacterView(THREE,GLTFLoader,modelDef,animLib);scene.add(views[c.id].root);}
+ for(const c of chars.chars){views[c.id]=createCharacterView(THREE,GLTFLoader,c,animLib);scene.add(views[c.id].root);}
  car=createCar(world.carStart.x,world.carStart.z,0x8b2420);car.rotation.y=world.carYaw;
  vehicles=[{id:'car1',x:car.position.x,z:car.position.z,yaw:car.rotation.y,driver:null}];
  const a=chars.active.motor;rig.x=a.x;rig.y=3.2;rig.z=a.z-8;
  console.info('Leonida world ready',world.counts);
 }
-function resize(){if(!renderer)return;const w=innerWidth,h=innerHeight;renderer.setSize(w,h,false);camera.aspect=w/h;camera.updateProjectionMatrix();}
+function resize(){
+ if(!renderer)return;
+ const rect=canvas.getBoundingClientRect();
+ const w=Math.max(1,Math.round(rect?.width||innerWidth)),h=Math.max(1,Math.round(rect?.height||innerHeight));
+ renderer.setSize(w,h,false);camera.aspect=w/h;camera.updateProjectionMatrix();
+}
+function watchViewport(){
+ addEventListener('resize',resize);
+ addEventListener('orientationchange',()=>setTimeout(resize,250));
+ if(window.visualViewport)window.visualViewport.addEventListener('resize',resize);
+ if(window.ResizeObserver)new ResizeObserver(resize).observe(canvas);
+}
+const COMPASS=['N','NE','E','SE','S','SW','W','NW'];
+function hudState(){
+ const a=chars.active,driving=a.mode==='driving',v0=vehicles[0];
+ const fx=Math.sin(cameraYaw),fz=Math.cos(cameraYaw),bearing=(Math.atan2(fx,-fz)+Math.PI*2)%(Math.PI*2);
+ const hr=world.hour??11,hh=Math.floor(hr),mm=Math.floor((hr-hh)*60);
+ return{health:100,stamina,wanted:0,driving,speed:carSpeed,
+  nearVehicle:!driving&&!v0.driver&&Math.hypot(v0.x-a.motor.x,v0.z-a.motor.z)<5,
+  area:'LEONIDA',time:String(hh).padStart(2,'0')+':'+String(mm).padStart(2,'0'),heading:COMPASS[Math.round(bearing/(Math.PI/4))%8],
+  player:{x:a.motor.x,z:a.motor.z},yaw:Math.PI-(driving?car.rotation.y:a.motor.yaw),world};
+}
 function forwardVector(yaw){return v(Math.sin(yaw),0,Math.cos(yaw));}
 function setupInput(){
  const joy=$('#joystick'),stick=$('#stick');let pointer=null;const max=36;
@@ -83,13 +98,6 @@ function setupInput(){
  joy.addEventListener('pointermove',e=>{if(e.pointerId===pointer)joyMove(e);});
  const joyEnd=e=>{if(e.pointerId===pointer){pointer=null;moveX=moveY=0;stick.style.transform='translate(0,0)';}};
  joy.addEventListener('pointerup',joyEnd);joy.addEventListener('pointercancel',joyEnd);
- const bindHold=(selector,set)=>{const el=$(selector);if(!el)return;const down=e=>{e.preventDefault();set(true);if(el.setPointerCapture)el.setPointerCapture(e.pointerId);};const up=()=>set(false);el.addEventListener('pointerdown',down);for(const type of ['pointerup','pointercancel','lostpointercapture'])el.addEventListener(type,up);};
- bindHold('#sprint-btn',v=>sprintHeld=v);
- bindHold('#accelerate',v=>gasHeld=v);
- bindHold('#brake',v=>brakeHeld=v);
- bindHold('#handbrake',v=>handbrakeHeld=v);
- bindHold('#steer-left',v=>steerLeftHeld=v);
- bindHold('#steer-right',v=>steerRightHeld=v);
  addEventListener('keydown',e=>{
   const k=e.key.toLowerCase();keys.add(k);
   if(k==='e')toggleVehicle();
@@ -100,9 +108,10 @@ function setupInput(){
  });
  addEventListener('keyup',e=>keys.delete(e.key.toLowerCase()));addEventListener('blur',()=>keys.clear());
  $('#vehicle-btn').addEventListener('click',toggleVehicle);
- $('#exit-vehicle').addEventListener('click',toggleVehicle);
  $('#switch-btn').addEventListener('click',()=>switchCharacter());
  $('#jump').addEventListener('pointerdown',queueJump);
+ $('#run-btn').addEventListener('click',e=>{sprintHeld=!sprintHeld;e.currentTarget.setAttribute('aria-pressed',String(sprintHeld));e.currentTarget.style.background=sprintHeld?'#6d3b86d9':'';});
+ addEventListener('pointerdown',()=>{if(landscapeAsked)return;landscapeAsked=true;requestLandscapeMode();},{once:false});
  // Desktop: click the world to capture the mouse; Escape releases it.
  canvas.addEventListener('click',()=>{if(matchMedia('(pointer:fine)').matches&&canvas.requestPointerLock)canvas.requestPointerLock();});
  document.addEventListener('pointerlockchange',()=>{mouseDown=document.pointerLockElement===canvas;});
@@ -132,18 +141,10 @@ function updateButtons(){
  b.textContent=a.mode==='driving'?'EXIT CAR':'DRIVE';
  $('#jump').style.display=a.mode==='driving'?'none':'';
  const other=chars.chars.find(c=>c!==a);$('#switch-btn').textContent=other?other.name.split(' ')[0].toUpperCase():'SWITCH';
- const driving=a.mode==='driving';
- $('#joystick').hidden=driving;$('#sprint-btn').hidden=driving;$('#foot-actions').hidden=driving;
- $('#drive-steering').hidden=!driving;$('#drive-actions').hidden=!driving;
 }
 function syncVehicleRecord(){const r=vehicles[0];r.x=car.position.x;r.z=car.position.z;r.yaw=car.rotation.y;}
-function driveCar(throttle,steer,dt,braking=false,handbrake=false){
- if(braking){
-  const decel=34*dt;
-  if(Math.abs(carSpeed)>.35)carSpeed=carSpeed>0?Math.max(0,carSpeed-decel):Math.min(0,carSpeed+decel);
-  else carSpeed=Math.max(-9,carSpeed-10*dt);
- }else carSpeed=clamp(carSpeed+throttle*17*dt,-12,34);
- carSpeed*=Math.pow(handbrake?.88:.985,dt*60);
+function driveCar(throttle,steer,dt){
+ carSpeed=clamp(carSpeed+throttle*17*dt,-12,34);carSpeed*=Math.pow(.985,dt*60);
  carSteer=THREE.MathUtils.damp(carSteer,clamp(steer,-1,1),7,dt);
  car.rotation.y+=carSteer*carSpeed*.018*dt;
  const dir=forwardVector(car.rotation.y);car.position.addScaledVector(dir,carSpeed*dt);
@@ -156,9 +157,9 @@ function update(dt){
  const active=chars.active,driving=active.mode==='driving';
  lookInput=Math.max(0,lookInput-dt);
  if(driving){
-  const throttle=(keys.has('w')||keys.has('arrowup')?1:0)-(keys.has('s')||keys.has('arrowdown')?1:0)+(gasHeld?1:0);
-  const steer=(keys.has('a')||keys.has('arrowleft')?-1:0)+(keys.has('d')||keys.has('arrowright')?1:0)+(steerLeftHeld?-1:0)+(steerRightHeld?1:0);
-  driveCar(throttle,steer,dt,brakeHeld,handbrakeHeld);
+  const throttle=(keys.has('w')||keys.has('arrowup')?-1:0)+(keys.has('s')||keys.has('arrowdown')?1:0)-moveY;
+  const steer=(keys.has('a')||keys.has('arrowleft')?-1:0)+(keys.has('d')||keys.has('arrowright')?1:0)+moveX;
+  driveCar(throttle,steer,dt);
  }else if(vehicles[0].driver){driveCar(0,0,dt);carSpeed*=Math.pow(.9,dt*60);}   // a parked driver's car rolls to a stop
  syncVehicleRecord();
  if(driving){active.motor.x=car.position.x;active.motor.z=car.position.z;}
@@ -169,7 +170,9 @@ function update(dt){
   let dx=fwd.x*fi+right.x*ri,dz=fwd.z*fi+right.z*ri;const len=Math.hypot(dx,dz);
   const mag=Math.min(1,len);if(len>0){dx/=len;dz/=len;}
   const stick=Math.hypot(moveX,moveY);
-  const sprint=keys.has('shift')||sprintHeld||stick>.93;
+  const wantSprint=(keys.has('shift')||sprintHeld||stick>.93)&&mag>.1;
+  const sprint=wantSprint&&stamina>1;
+  stamina=clamp(stamina+(sprint?-14:(mag>.1?6:11))*dt,0,100);
   stepMotor(active.motor,{dirX:dx,dirZ:dz,mag,sprint},dt,chars.collide);
  }
  chars.stepInactive(dt);
@@ -182,32 +185,30 @@ function update(dt){
  // Third-person camera on the active protagonist or their vehicle.
  rig.yaw=cameraYaw;rig.pitch=cameraPitch;
  const tgt=driving?{x:car.position.x,y:0,z:car.position.z}:{x:active.motor.x,y:active.motor.y*.5,z:active.motor.z};
- stepRig(rig,tgt,{dt,vehicle:driving,speed:driving?carSpeed:active.motor.speed,vehicleYaw:driving&&cameraFollow?car.rotation.y:undefined,manualInput:lookInput>0,reduceMotion:reduceCameraMotion,raycast:world.raycast});
+ stepRig(rig,tgt,{dt,vehicle:driving,speed:driving?carSpeed:active.motor.speed,vehicleYaw:driving&&cameraFollow?car.rotation.y:undefined,manualInput:lookInput>0,raycast:world.raycast});
  cameraYaw=rig.yaw;
  camera.position.set(rig.x,rig.y,rig.z);camera.lookAt(rig.lookX,rig.lookY,rig.lookZ);
  if(Math.abs(camera.fov-rig.fov)>.05){camera.fov=rig.fov;camera.updateProjectionMatrix();}
 }
 function animate(t){
  requestAnimationFrame(animate);const dt=Math.min((t-lastFrame)/1000||0,.04);lastFrame=t;update(dt);
- const a=chars.active;if(world)world.update(dt,a.mode==='driving'?car.position:{x:a.motor.x,y:0,z:a.motor.z},camera);
- if(hud&&world){const p=a.mode==='driving'?car.position:a.motor;const dirs=['N','NE','E','SE','S','SW','W','NW'];const heading=dirs[Math.round(((cameraYaw%(Math.PI*2)+Math.PI*2)%(Math.PI*2))/(Math.PI/4))%8];hud.update({player:p,yaw:cameraYaw,world,area:'LEONIDA',heading,driving:a.mode==='driving',speed:carSpeed});}
- renderer.render(scene,camera);
+ const a=chars.active;if(world)world.update(dt,a.mode==='driving'?car.position:{x:a.motor.x,y:0,z:a.motor.z},camera);renderer.render(scene,camera);
+ if(hud&&!hudFailed){try{hud.update(hudState());}catch(e){hudFailed=true;console.error('HUD disabled; continuing to render the Leonida world.',e);const el=document.getElementById('gtvi-hud');if(el)el.hidden=true;}}
 }
 async function start(){
  try{
-  setLoadingProgress(0.03,'Preparing graphics');
   renderer=new THREE.WebGLRenderer({canvas,antialias:true,alpha:false,powerPreference:'high-performance'});
   renderer.setPixelRatio(Math.min(devicePixelRatio||1,graphicsQuality==='performance'?1:graphicsQuality==='quality'?1.75:1.35));renderer.setSize(innerWidth,innerHeight,false);
   renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;
   renderer.outputColorSpace=THREE.SRGBColorSpace;renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.05;
-  camera=new THREE.PerspectiveCamera(68,innerWidth/innerHeight,.25,5000);camera.position.set(0,4,16);setLoadingProgress(0.1,'Preparing Leonida');
-  if('serviceWorker'in navigator){navigator.serviceWorker.register('/sw.js').catch(e=>console.warn('Offline cache unavailable.',e));}
-  setLoadingProgress(0.12,'Loading Leonida map data');
-  await createWorld();setLoadingProgress(0.96,'Finalising characters and controls');setupInput();syncVisibility();updateButtons();
-  createSettings({onSensitivity:value=>cameraSensitivity=value,onCameraFollow:value=>cameraFollow=value,onGraphicsQuality:value=>{graphicsQuality=value;renderer.setPixelRatio(Math.min(devicePixelRatio||1,value==='performance'?1:value==='quality'?1.75:1.35));resize();},onMinimap:()=>{},onControlsVisible:value=>{$('#controls').hidden=!value;},onInvertLookY:value=>invertLookY=value,onReduceMotion:value=>reduceCameraMotion=value});
-  addEventListener('resize',resize);
-  window.__gta={get chars(){return chars;},get rig(){return rig;},get world(){return world;},switchCharacter,toggleVehicle};   // test hook (read-only handles)
-  setLoadingProgress(1,'Leonida is ready');loading.classList.add('done');requestAnimationFrame(animate);
- }catch(e){console.error(e);errorBox.hidden=false;errorBox.textContent='3D prototype could not start: '+e.message;setLoadingProgress(1,'Unable to load the world');loading.classList.add('done');}
+  camera=new THREE.PerspectiveCamera(68,innerWidth/innerHeight,.25,5000);camera.position.set(0,4,16);
+  if('serviceWorker'in navigator){try{await navigator.serviceWorker.register('/sw.js');await navigator.serviceWorker.ready;}catch(e){console.warn('Offline map cache unavailable.',e);}}
+  const loadingNote=loading.querySelector('small');if(loadingNote)loadingNote.textContent='Loading Leonida roads, coastline and city blocks…';
+  await createWorld();setupInput();syncVisibility();updateButtons();watchViewport();
+  createSettings({onSensitivity:value=>cameraSensitivity=value,onCameraFollow:value=>cameraFollow=value,onGraphicsQuality:value=>{graphicsQuality=value;renderer.setPixelRatio(Math.min(devicePixelRatio||1,value==='performance'?1:value==='quality'?1.75:1.35));resize();},onInvertLookY:value=>invertLookY=value});
+  try{hud=createHud(document.getElementById('gtvi-hud'));}catch(e){hudFailed=true;console.error('HUD disabled; continuing to render the Leonida world.',e);}
+  window.__gta={build:BUILD,get chars(){return chars;},get rig(){return rig;},get world(){return world;},switchCharacter,toggleVehicle};console.info('GTVI build',BUILD);   // test hook (read-only handles)
+  loading.classList.add('done');requestAnimationFrame(animate);
+ }catch(e){console.error(e);errorBox.hidden=false;errorBox.textContent='3D prototype could not start: '+e.message;loading.classList.add('done');}
 }
 start();
