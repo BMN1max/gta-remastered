@@ -68,4 +68,13 @@ t('Leonida startup exposes bounded map requests and yields between build stages'
   assert.ok(world.includes('typeof requestAnimationFrame'));
   assert.ok(world.includes('await yieldFrame()'));
 });
+t('mobile touch HUD stays above the canvas/loading layer and respects iPhone safe areas', () => {
+  const css = read('style.css'), sw = read('sw.js');
+  assert.ok(css.includes('#controls{z-index:6'), 'touch HUD must render above the loading layer');
+  assert.ok(css.includes('env(safe-area-inset-left)'), 'left safe area missing');
+  assert.ok(css.includes('env(safe-area-inset-right)'), 'right safe area missing');
+  assert.ok(css.includes('touch-action:none'), 'touch controls must prevent browser gestures');
+  assert.ok(sw.includes('gta-remastered-leonida-v9'), 'service-worker cache must refresh after HUD changes');
+});
+
 console.log(`\n${passed} tests passed`);
