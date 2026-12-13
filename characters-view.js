@@ -9,8 +9,13 @@ const CLIP_PATTERNS = {
   jump: /jump/i, fall: /fall|air/i, turn: /turn/i
 };
 
-export function createCharacterView(THREE, GLTFLoader, def) {
-  const view = { id: def.id, root: new THREE.Group(), source: 'loading', mixer: null, actions: {}, avail: {}, limbs: [], lodClock: 0 };
+/* library (optional): animation library from anim-library.js. It only FILLS slots the model's own GLB does not
+   provide (e.g. a character exported with a single clip), and silently falls back to the previous behaviour if
+   the skeleton does not match or the library cannot load. */
+const LIB_SLOTS = { idle: 'Idle_Loop', walk: 'Walk_Loop', run: 'Jog_Fwd_Loop', sprint: 'Sprint_Loop', jump: 'Jump_Start', fall: 'Jump_Loop' };
+
+export function createCharacterView(THREE, GLTFLoader, def, library = null) {
+  const view = { id: def.id, clipSpeeds: { ...def.clipSpeeds }, libraryClips: [], prevState: 'idle', root: new THREE.Group(), source: 'loading', mixer: null, actions: {}, avail: {}, limbs: [], lodClock: 0 };
   view.root.name = def.id;
 
   const load = url => new Promise((res, rej) => new GLTFLoader().load(url, res, undefined, rej));
@@ -30,7 +35,26 @@ export function createCharacterView(THREE, GLTFLoader, def) {
       view.actions[name] = action; view.avail[name] = true;
     }
     view.source = url === def.model ? 'authored' : 'stand-in';
+    if (library) fillFromLibrary(avatar).catch(e => console.warn(`[characters] ${def.id}: animation library not used (${e.message})`));
     console.info(`[characters] ${def.id}: ${view.source} model (${Object.keys(view.actions).join(', ') || 'no clips'})`);
+  }
+
+  async function fillFromLibrary(avatar) {
+    if (!(await library.ready)) throw new Error('library unavailable');
+    const reg = library.registerCharacter(def.id, avatar);          // captures REST pose: must run before any clip plays
+    if (!reg.ok) throw new Error(reg.reason);
+    await library.ensurePack('core');
+    for (const [slot, clipName] of Object.entries(LIB_SLOTS)) {
+      if (view.actions[slot]) continue;                              // the model's own authored clip wins
+      const clip = library.getClip(def.id, clipName); if (!clip) continue;
+      const action = view.mixer.clipAction(clip);
+      action.enabled = true; action.setEffectiveWeight(0);
+      if (slot === 'jump') { action.setLoop(THREE.LoopOnce, 1); action.clampWhenFinished = true; }
+      action.play();
+      view.actions[slot] = action; view.avail[slot] = true; view.libraryClips.push(clipName);
+      const sp = library.speedOf(clipName); if (sp) view.clipSpeeds[slot] = sp;
+    }
+    console.info(`[characters] ${def.id}: filled from animation library: ${view.libraryClips.join(', ')}`);
   }
 
   function placeholder() {
@@ -71,9 +95,11 @@ export function createCharacterView(THREE, GLTFLoader, def) {
         const target = air ? 0 : w[k];
         a.setEffectiveWeight(a.getEffectiveWeight() + (target - a.getEffectiveWeight()) * Math.min(1, step * 12));
         const ref = view.avail[k] ? k : (k === 'sprint' || k === 'run') && view.avail.walk ? 'walk' : k;
-        a.setEffectiveTimeScale(strideScale(k, motor.speed, { ...def.clipSpeeds, [k]: def.clipSpeeds?.[view.avail[k] ? k : ref] }));
+        a.setEffectiveTimeScale(strideScale(k, motor.speed, { ...view.clipSpeeds, [k]: view.clipSpeeds?.[view.avail[k] ? k : ref] }));
       }
       for (const k of ['jump', 'fall', 'turn']) { const a = view.actions[k]; if (!a) continue; const on = (k === 'turn' ? motor.state === 'turn' : air && (k === 'jump') === (motor.vy > 0)); a.setEffectiveWeight(a.getEffectiveWeight() + ((on ? 1 : 0) - a.getEffectiveWeight()) * Math.min(1, step * 14)); }
+      if (motor.state === 'jump' && view.prevState !== 'jump' && view.actions.jump) view.actions.jump.reset().play();   // restart the one-shot take-off
+      view.prevState = motor.state;
       view.mixer.update(step);
     } else if (view.limbs.length) {
       const swing = Math.min(1, motor.speed / 4.4) * 0.6;
