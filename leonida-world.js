@@ -25,10 +25,17 @@ const hash = (x, y) => {
 };
 const distance2 = (a, b) => (a[0] - b[0]) ** 2 + (a[1] - b[1]) ** 2;
 
-async function loadJson(name) {
-  const response = await fetch(DATA_ROOT + name + '.json', { cache: 'force-cache' });
-  if (!response.ok) throw new Error('Leonida map data unavailable: ' + name);
-  return response.json();
+async function loadJson(name, timeoutMs = 18000) {
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(new Error('Timed out loading ' + name)), timeoutMs);
+  try {
+    const response = await fetch(DATA_ROOT + name + '.json', { cache: 'force-cache', signal: controller.signal });
+    if (!response.ok) throw new Error('Leonida map data unavailable: ' + name + ' (HTTP ' + response.status + ')');
+    return await response.json();
+  } catch (error) {
+    if (controller.signal.aborted) throw new Error('Leonida map data timed out: ' + name + '. Check your connection and reload.');
+    throw error;
+  } finally { clearTimeout(timer); }
 }
 
 function simplifyRing(ring, maxPoints = 1800) {
@@ -413,9 +420,18 @@ function nearestSpawn(THREE, roadFeatures) {
    Returns { start, carStart, carYaw, counts, bounds, collide(x,z,r), update(dt, focus, camera), setTimeOfDay(hour) } */
 export async function createLeonidaWorld(THREE, scene, renderer = null, options = {}) {
   const mobile = !!options.mobile;
+  const report = (p, label) => { if (typeof options.onProgress === 'function') options.onProgress(p, label); };
+  const loaded = new Set();
+  const load = name => loadJson(name).then(data => {
+    loaded.add(name);
+    report(0.04 + loaded.size / 4 * 0.34, 'Loading ' + name + ' map data');
+    return data;
+  });
+  report(0.02, 'Connecting to Leonida map data');
   const [land, roads, surface, places] = await Promise.all([
-    loadJson('land'), loadJson('roads'), loadJson('surface'), loadJson('places')
+    load('land'), load('roads'), load('surface'), load('places')
   ]);
+  report(0.42, 'Building the coastline and terrain');
   const tex = createTextures(THREE, { anisotropy: mobile ? 2 : 6, mobile });
 
   // Atmosphere: haze, sky dome, sun and image-based lighting.
@@ -444,15 +460,15 @@ export async function createLeonidaWorld(THREE, scene, renderer = null, options 
   ocean.position.y = -0.22;
   scene.add(ocean);
 
-  addLand(THREE, scene, land, tex);
-  addSurfaces(THREE, scene, surface.features || [], tex);
+  addLand(THREE, scene, land, tex); report(0.50, 'Shaping the Leonida coastline');
+  addSurfaces(THREE, scene, surface.features || [], tex); report(0.60, 'Creating streets and city surfaces');
   const grid = G.createCollisionGrid(48);
-  const built = addBuildings(THREE, scene, surface.features || [], tex, grid);
-  const roadList = addRoadNetwork(THREE, scene, roads.features || [], tex);
+  const built = addBuildings(THREE, scene, surface.features || [], tex, grid); report(0.73, 'Constructing city buildings');
+  const roadList = addRoadNetwork(THREE, scene, roads.features || [], tex); report(0.82, 'Laying roads and intersections');
 
   const spawn = nearestSpawn(THREE, roads.features || []);
   const props = addStreetProps(THREE, scene, roadList, grid, spawn.position,
-    mobile ? { palms: 500, lamps: 300 } : { palms: 1400, lamps: 800 });
+    mobile ? { palms: 500, lamps: 300 } : { palms: 1400, lamps: 800 }); report(0.90, 'Placing vegetation and street details');
 
   const regions = [
     ['VICE CITY', 503.9, 489.7], ['LEONIDA KEYS', 437, 700.4], ['GRASSRIVERS', 358.9, 619.5],
@@ -474,7 +490,7 @@ export async function createLeonidaWorld(THREE, scene, renderer = null, options 
       } else if (ch.detailMeshes && d > LOD.detail + CHUNK * 1.5) { dropChunkDetail(scene, ch); detailChunks--; }
     }
   };
-  updateLod(spawn.position.x, spawn.position.z, true);
+  updateLod(spawn.position.x, spawn.position.z, true); report(0.97, 'Preparing the playable world');
 
   /* ---- time of day: sun path, sky, haze, emissive windows / signs / neon ---- */
   const az0 = Math.atan2(SUN_DIR[2], SUN_DIR[0]);
