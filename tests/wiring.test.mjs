@@ -30,4 +30,17 @@ t('no legacy primitive-mannequin or dead world helpers remain in game.js', () =>
 t('touch and desktop controls exist: switch, jump (button + Space), Tab/Q/1/2 switching, interact E, sprint', () => {
   const s = read('game.js'); for (const needle of ["'#switch-btn'", "'#jump'", "k===' '", "k==='tab'", "k==='q'", "k==='1'", "k==='2'", "k==='e'", "keys.has('shift')", 'pointerdown']) assert.ok(s.includes(needle), needle);
 });
+t('cinematic loading gallery is wired into the document', () => {
+  const html = read('index.html');
+  assert.ok(html.includes('id="loading-art-image"'));
+  assert.ok(html.includes('id="loading-progress-fill"'));
+  assert.ok(html.includes('/loading-gallery.css'));
+  assert.ok(html.includes('/loading-gallery.js'));
+});
+t('service worker caches gallery assets and the core animation pack', () => {
+  const sw = read('sw.js');
+  for (const asset of ['/loading-gallery.js','/loading-gallery.css','/assets/loading-fallback.svg','/assets/animations/manifest.json','/assets/animations/core.pack']) {
+    assert.ok(sw.includes("'" + asset + "'"), asset + ' missing from offline shell');
+  }
+});
 console.log(`\n${passed} tests passed`);
