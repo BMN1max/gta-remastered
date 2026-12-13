@@ -1,0 +1,38 @@
+/* GTA Remastered — persistent mobile controls and in-game settings.
+   Settings are local to this device. Only implemented gameplay options are enabled. */
+const KEY='gta-remastered-settings-v1';
+const defaults={sensitivity:100,size:100,opacity:85,leftHanded:false,showControls:true,holdSprint:true,cameraFollow:true,quality:'balanced',minimap:true,positions:{}};
+const clamp=(n,a,b)=>Math.max(a,Math.min(b,n));
+function read(){try{return {...defaults,...JSON.parse(localStorage.getItem(KEY)||'{}')};}catch{return {...defaults};}}
+export function createSettings({onSensitivity=()=>{},onCameraFollow=()=>{},onGraphicsQuality=()=>{},onMinimap=()=>{},onControlsVisible=()=>{}}={}){
+ const $=s=>document.querySelector(s),panel=$('#settings-panel'),controls=$('#controls');
+ if(!panel||!controls)return null;
+ let state=read(),editing=false,drag=null;
+ const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(state));}catch{}};
+ const apply=()=>{
+  controls.style.setProperty('--control-scale',String(state.size/100));
+  controls.style.setProperty('--control-alpha',String(state.opacity/100));
+  controls.classList.toggle('left-handed',!!state.leftHanded);
+  controls.hidden=!state.showControls;
+  onSensitivity(state.sensitivity/100);onCameraFollow(state.cameraFollow);
+  onGraphicsQuality(state.quality);onMinimap(state.minimap);onControlsVisible(state.showControls);
+  for(const [id,pos] of Object.entries(state.positions||{})){const el=document.getElementById(id);if(el){el.style.translate=pos.x+'px '+pos.y+'px';}}
+ };
+ const set=(id,key,convert=v=>v)=>{const el=$('#'+id);if(!el)return;el.value=String(state[key]);const output=$('#'+id+'-value');if(output)output.textContent=el.value+(id==='control-opacity'||id==='camera-sensitivity'||id==='control-size'?'%':'');el.addEventListener('input',()=>{state[key]=convert(el.value);if(output)output.textContent=el.value+'%';save();apply();});};
+ set('camera-sensitivity','sensitivity',Number);set('control-size','size',Number);set('control-opacity','opacity',Number);
+ const toggle=(id,key,callback)=>{const el=$('#'+id);if(!el)return;el.checked=!!state[key];el.addEventListener('change',()=>{state[key]=el.checked;save();apply();callback?.(el.checked);});};
+ toggle('left-handed','leftHanded');toggle('show-controls','showControls');toggle('hold-sprint','holdSprint');toggle('camera-follow','cameraFollow',onCameraFollow);toggle('show-minimap','minimap',onMinimap);
+ const quality=$('#graphics-quality');if(quality){quality.value=state.quality;quality.addEventListener('change',()=>{state.quality=quality.value;save();apply();});}
+ const open=()=>{panel.hidden=false;};const close=()=>{panel.hidden=true;setEditing(false);};
+ $('#settings-open')?.addEventListener('click',open);$('#settings-close')?.addEventListener('click',close);$('#settings-done')?.addEventListener('click',close);
+ panel.querySelectorAll('[data-tab]').forEach(tab=>tab.addEventListener('click',()=>{panel.querySelectorAll('[data-tab]').forEach(t=>t.classList.toggle('active',t===tab));panel.querySelectorAll('[data-panel]').forEach(p=>p.hidden=p.dataset.panel!==tab.dataset.tab);}));
+ function setEditing(on){editing=on;controls.classList.toggle('layout-editing',editing);const b=$('#edit-layout');if(b)b.textContent=editing?'DONE EDITING':'EDIT BUTTON POSITIONS';const hint=$('#layout-hint');if(hint)hint.textContent=editing?'Drag any visible control. Tap Done Editing when finished.':'Tap Edit, then drag controls to reposition them. Tap Done when finished.';}
+ $('#edit-layout')?.addEventListener('click',()=>setEditing(!editing));
+ controls.querySelectorAll('.joystick,.action-btn,.drive-btn').forEach(el=>{
+  el.addEventListener('pointerdown',e=>{if(!editing)return;e.preventDefault();const current=state.positions[el.id]||{x:0,y:0};drag={el,id:el.id,startX:e.clientX,startY:e.clientY,x:current.x,y:current.y};el.setPointerCapture?.(e.pointerId);});
+  el.addEventListener('pointermove',e=>{if(!editing||!drag||drag.el!==el)return;const x=clamp(drag.x+e.clientX-drag.startX,-innerWidth*.42,innerWidth*.42),y=clamp(drag.y+e.clientY-drag.startY,-innerHeight*.35,innerHeight*.35);state.positions[el.id]={x,y};el.style.translate=x+'px '+y+'px';});
+  const end=()=>{if(drag?.el===el){drag=null;save();}};el.addEventListener('pointerup',end);el.addEventListener('pointercancel',end);
+ });
+ $('#reset-layout')?.addEventListener('click',()=>{state.positions={};controls.querySelectorAll('.joystick,.action-btn,.drive-btn').forEach(el=>el.style.translate='');save();setEditing(false);});
+ apply();return {open,close,get settings(){return {...state};}};
+}
