@@ -43,4 +43,11 @@ t('service worker caches gallery assets and the core animation pack', () => {
     assert.ok(sw.includes("'" + asset + "'"), asset + ' missing from offline shell');
   }
 });
+t('Leonida startup exposes bounded map requests and yields between build stages', () => {
+  const world = read('leonida-world.js');
+  assert.ok(world.includes('timeoutMs = 18000'));
+  assert.ok(world.includes('controller.abort'));
+  assert.ok(world.includes('typeof requestAnimationFrame'));
+  assert.ok(world.includes('await yieldFrame()'));
+});
 console.log(`\n${passed} tests passed`);
