@@ -45,7 +45,7 @@ t('service worker caches gallery assets and the core animation pack', () => {
 });
 t('mobile driving controls expose independent steering, throttle, brake and handbrake', () => {
   const html = read('index.html'), src = read('game.js');
-  for (const id of ['sprint-btn','steer-left','steer-right','accelerate','brake','handbrake','drive-steering','drive-actions']) assert.ok(html.includes('id="' + id + '"'), id + ' control missing');
+  for (const id of ['sprint-btn','steer-left','steer-right','accelerate','brake','handbrake','exit-vehicle','drive-steering','drive-actions']) assert.ok(html.includes('id="' + id + '"'), id + ' control missing');
   for (const needle of ["bindHold('#accelerate'","bindHold('#brake'","bindHold('#handbrake'","bindHold('#steer-left'","bindHold('#steer-right'","driveCar(throttle,steer,dt,brakeHeld,handbrakeHeld)"]) assert.ok(src.includes(needle), needle);
 });
 t('Leonida minimap receives live road geometry and player position', () => {
