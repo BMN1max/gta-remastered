@@ -53,7 +53,7 @@
 <section id="settings-panel" class="settings-panel" aria-label="Game settings" hidden>
  <header class="settings-header"><div><small>GTA REMASTERED</small><h2>SETTINGS</h2></div><button id="settings-close" aria-label="Close settings">✕</button></header>
  <nav class="settings-tabs" aria-label="Settings categories">
-  <button class="settings-tab active" data-tab="controls">CONTROLS</button><button class="settings-tab" data-tab="gameplay">GAMEPLAY</button><button class="settings-tab" data-tab="display">DISPLAY</button><button class="settings-tab" data-tab="audio">AUDIO</button>
+  <button class="settings-tab active" data-tab="controls">CONTROLS</button><button class="settings-tab" data-tab="gameplay">GAMEPLAY</button><button class="settings-tab" data-tab="display">DISPLAY</button><button class="settings-tab" data-tab="audio">AUDIO</button><button class="settings-tab" data-tab="accessibility">ACCESSIBILITY</button><button class="settings-tab" data-tab="hud">HUD</button><button class="settings-tab" data-tab="mobile">MOBILE</button>
  </nav>
  <div class="settings-content" data-panel="controls">
   <h3>TOUCH CONTROLS</h3>
@@ -78,7 +78,31 @@
   <p class="settings-note">Graphics quality changes the rendering pixel ratio. Shadow and texture controls depend on the available device/GPU.</p>
  </div>
  <div class="settings-content" data-panel="audio" hidden>
-  <h3>AUDIO</h3><p class="settings-note">Audio sliders will become active when the game audio and radio systems are connected. No inactive setting is presented as working.</p>
+  <h3>AUDIO</h3>
+  <p class="settings-note">The current build has no connected music, radio, dialogue or sound-effects mixer. Volume controls will appear here when those audio systems are added.</p>
+  <div class="settings-unavailable"><strong>Audio mixer</strong><span>Not connected in this build</span></div>
+ </div>
+ <div class="settings-content" data-panel="accessibility" hidden>
+  <h3>VISUAL ACCESSIBILITY</h3>
+  <label class="setting-toggle"><span>Large interface text</span><input id="large-text" type="checkbox"></label>
+  <label class="setting-toggle"><span>High-contrast interface</span><input id="high-contrast" type="checkbox"></label>
+  <label class="setting-row"><span>Color assistance</span><select id="color-assist"><option value="off">Off</option><option value="protanopia">Protanopia</option><option value="deuteranopia">Deuteranopia</option><option value="tritanopia">Tritanopia</option></select></label>
+  <label class="setting-toggle"><span>Reduce camera motion</span><input id="reduce-motion" type="checkbox"></label>
+  <label class="setting-toggle"><span>Invert look vertical axis</span><input id="invert-look-y" type="checkbox"></label>
+  <p class="settings-note">These options affect the interface and camera. Full captions, QTE assistance and controller vibration require gameplay/audio systems that are not in this build.</p>
+ </div>
+ <div class="settings-content" data-panel="hud" hidden>
+  <h3>HUD & INTERFACE</h3>
+  <label class="setting-toggle"><span>Show game HUD</span><input id="show-hud" type="checkbox" checked></label>
+  <label class="setting-toggle"><span>Show minimap</span><input id="show-minimap-hud" type="checkbox" checked></label>
+  <label class="setting-row"><span>HUD opacity <output id="hud-opacity-value">100%</output></span><input id="hud-opacity" type="range" min="35" max="100" value="100"></label>
+  <p class="settings-note">HUD visibility and opacity save automatically on this device.</p>
+ </div>
+ <div class="settings-content" data-panel="mobile" hidden>
+  <h3>MOBILE EXPERIENCE</h3>
+  <label class="setting-toggle"><span>Use touch controls</span><input id="mobile-controls" type="checkbox" checked></label>
+  <p class="settings-note">Touch controls support simultaneous movement and camera gestures. The game uses the device's current orientation; browser support does not allow every iPhone to be forced into landscape from a web page.</p>
+  <div class="settings-unavailable"><strong>Controller vibration / motion controls</strong><span>Not connected in this build</span></div>
  </div>
  <footer class="settings-footer"><span id="settings-status">Settings save automatically on this device.</span><button id="settings-done">DONE</button></footer>
 </section>
