@@ -536,6 +536,7 @@ export async function createLeonidaWorld(THREE, scene, renderer = null, options 
   let clock = 0, lodTimer = 0;
   return {
     start: spawn.position,
+    roads: roadLines,
     carStart,
     carYaw: spawn.yaw,
     counts: {
