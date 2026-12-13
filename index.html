@@ -30,6 +30,7 @@
   </div>
 </div>
 <button id="settings-open" class="settings-open" aria-label="Open game settings">⚙</button>
+<button id="layout-done" class="layout-done" hidden>DONE EDITING</button>
 <div id="hud" class="game-hud" aria-label="Leonida minimap">
   <div class="hud-area">LEONIDA</div>
   <canvas id="hud-map" width="220" height="220" aria-label="Nearby streets and player position"></canvas>
@@ -66,8 +67,8 @@
  </div>
  <div class="settings-content" data-panel="gameplay" hidden>
   <h3>GAMEPLAY</h3>
-  <label class="setting-toggle"><span>Hold to sprint</span><input id="hold-sprint" type="checkbox" checked></label>
-  <label class="setting-toggle"><span>Camera follow</span><input id="camera-follow" type="checkbox" checked></label>
+  
+  <label class="setting-toggle"><span>Camera auto-align</span><input id="camera-follow" type="checkbox" checked></label>
   <p class="settings-note">Combat targeting, weapons, wanted level and advanced vehicle systems will appear when their gameplay systems are implemented.</p>
  </div>
  <div class="settings-content" data-panel="display" hidden>
