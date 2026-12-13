@@ -98,6 +98,7 @@ function setupInput(){
  });
  addEventListener('keyup',e=>keys.delete(e.key.toLowerCase()));addEventListener('blur',()=>keys.clear());
  $('#vehicle-btn').addEventListener('click',toggleVehicle);
+ $('#exit-vehicle').addEventListener('click',toggleVehicle);
  $('#switch-btn').addEventListener('click',()=>switchCharacter());
  $('#jump').addEventListener('pointerdown',queueJump);
  // Desktop: click the world to capture the mouse; Escape releases it.
