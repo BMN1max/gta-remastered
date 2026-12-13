@@ -473,11 +473,11 @@ export async function createLeonidaWorld(THREE, scene, renderer = null, options 
   report(0.65, 'Constructing city buildings'); await yieldFrame();
   const built = addBuildings(THREE, scene, surface.features || [], tex, grid); report(0.75, 'City buildings ready'); await yieldFrame();
   report(0.77, 'Laying roads and intersections'); await yieldFrame();
-  const roadList = addRoadNetwork(THREE, scene, roads.features || [], tex); report(0.84, 'Road network ready'); await yieldFrame();
+  const roadLines = addRoadNetwork(THREE, scene, roads.features || [], tex); report(0.84, 'Road network ready'); await yieldFrame();
 
   const spawn = nearestSpawn(THREE, roads.features || []);
   report(0.86, 'Placing vegetation and street details'); await yieldFrame();
-  const props = addStreetProps(THREE, scene, roadList, grid, spawn.position,
+  const props = addStreetProps(THREE, scene, roadLines, grid, spawn.position,
     mobile ? { palms: 500, lamps: 300 } : { palms: 1400, lamps: 800 }); report(0.92, 'Street details ready'); await yieldFrame();
 
   const regions = [
@@ -536,6 +536,7 @@ export async function createLeonidaWorld(THREE, scene, renderer = null, options 
   let clock = 0, lodTimer = 0;
   return {
     start: spawn.position,
+    roads: roadLines,
     carStart,
     carYaw: spawn.yaw,
     counts: {

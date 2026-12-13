@@ -8,7 +8,32 @@
 <body>
 <main id="game-shell">
 <canvas id="game-canvas" aria-label="GTA Remastered 3D third-person open world"></canvas>
-<div class="controls"><div class="joystick" id="joystick"><div class="stick" id="stick"></div></div><div class="action-stack"><button id="switch-btn" class="action-btn secondary">SWITCH</button><button id="vehicle-btn" class="action-btn">DRIVE</button><button id="jump" class="action-btn secondary">JUMP</button></div></div>
+<div class="controls" id="controls">
+  <div class="left-controls">
+    <div class="joystick" id="joystick" aria-label="Movement joystick"><div class="stick" id="stick"></div></div>
+    <button id="sprint-btn" class="action-btn sprint-btn" aria-label="Hold to sprint">RUN</button>
+    <div class="drive-steering" id="drive-steering" hidden>
+      <button id="steer-left" class="drive-btn" aria-label="Steer left">◀</button>
+      <button id="steer-right" class="drive-btn" aria-label="Steer right">▶</button>
+    </div>
+  </div>
+  <div class="action-stack" id="foot-actions">
+    <button id="switch-btn" class="action-btn secondary">SWITCH</button>
+    <button id="vehicle-btn" class="action-btn">DRIVE</button>
+    <button id="jump" class="action-btn secondary">JUMP</button>
+  </div>
+  <div class="drive-pedals" id="drive-actions" hidden>
+    <button id="accelerate" class="drive-btn gas-btn" aria-label="Hold to accelerate">GAS</button>
+    <button id="brake" class="drive-btn brake-btn" aria-label="Brake and reverse">BRAKE</button>
+    <button id="handbrake" class="drive-btn handbrake-btn" aria-label="Handbrake">HANDBRAKE</button>
+    <button id="exit-vehicle" class="drive-btn exit-btn" aria-label="Exit vehicle">EXIT CAR</button>
+  </div>
+</div>
+<div id="hud" class="game-hud" aria-label="Leonida minimap">
+  <div class="hud-area">LEONIDA</div>
+  <canvas id="hud-map" width="220" height="220" aria-label="Nearby streets and player position"></canvas>
+  <div id="hud-compass">N</div>
+</div>
 <div class="loading" id="loading" role="status" aria-live="polite">
   <div class="loading-art">
     <img id="loading-art-image" class="loading-art-image" src="/assets/loading-fallback.svg" alt="Leonida cinematic loading artwork">

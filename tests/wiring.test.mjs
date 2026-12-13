@@ -43,6 +43,24 @@ t('service worker caches gallery assets and the core animation pack', () => {
     assert.ok(sw.includes("'" + asset + "'"), asset + ' missing from offline shell');
   }
 });
+t('mobile driving controls expose independent steering, throttle, brake and handbrake', () => {
+  const html = read('index.html'), src = read('game.js');
+  for (const id of ['sprint-btn','steer-left','steer-right','accelerate','brake','handbrake','exit-vehicle','drive-steering','drive-actions']) assert.ok(html.includes('id="' + id + '"'), id + ' control missing');
+  for (const needle of ["bindHold('#accelerate'","bindHold('#brake'","bindHold('#handbrake'","bindHold('#steer-left'","bindHold('#steer-right'","driveCar(throttle,steer,dt,brakeHeld,handbrakeHeld)"]) assert.ok(src.includes(needle), needle);
+});
+t('Leonida minimap receives live road geometry and player position', () => {
+  const html = read('index.html'), world = read('leonida-world.js'), src = read('game.js');
+  assert.ok(html.includes('id="hud-map"'));
+  assert.ok(world.includes('roads: roadLines'));
+  assert.ok(src.includes("createHud(document.querySelector('#hud'))"));
+  assert.ok(src.includes('hud.update({player:p'));
+});
+t('mobile protagonists select lower-poly clothed character LODs', () => {
+  const roster = read('roster.js'), src = read('game.js');
+  assert.ok(roster.includes('models/casual-walker/v1/lod1.glb'));
+  assert.ok(roster.includes('models/hiker/v1/lod1.glb'));
+  assert.ok(src.includes('mobile&&c.modelMobile'));
+});
 t('Leonida startup exposes bounded map requests and yields between build stages', () => {
   const world = read('leonida-world.js');
   assert.ok(world.includes('timeoutMs = 18000'));
