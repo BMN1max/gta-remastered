@@ -421,7 +421,10 @@ function nearestSpawn(THREE, roadFeatures) {
 export async function createLeonidaWorld(THREE, scene, renderer = null, options = {}) {
   const mobile = !!options.mobile;
   const report = (p, label) => { if (typeof options.onProgress === 'function') options.onProgress(p, label); };
-  const yieldFrame = () => new Promise(resolve => requestAnimationFrame(resolve));
+  const yieldFrame = () => new Promise(resolve => {
+    if (typeof requestAnimationFrame === 'function') requestAnimationFrame(resolve);
+    else setTimeout(resolve, 0); // Node smoke tests and non-visual environments
+  });
   const loaded = new Set();
   const load = name => loadJson(name).then(data => {
     loaded.add(name);
