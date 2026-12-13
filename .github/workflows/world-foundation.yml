@@ -15,3 +15,12 @@ jobs:
         with:
           node-version: 20
       - run: npm test
+      - name: Package complete tested source
+        run: zip -r /tmp/gta-remastered-fixed-source.zip . -x './.git/*'
+      - name: Upload complete source ZIP
+        uses: actions/upload-artifact@v4
+        with:
+          name: gta-remastered-fixed-source
+          path: /tmp/gta-remastered-fixed-source.zip
+          if-no-files-found: error
+          retention-days: 14

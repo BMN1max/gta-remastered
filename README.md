@@ -62,3 +62,7 @@ See `PHASE2A.md` for the file list, feature summary, tests and limitations. Pres
 See `AUDIT.md`, `ASSETS.md` and `assets/characters/README.md`.
 Controls — desktop: WASD move, Shift sprint, Space jump, mouse look (click to capture), E enter/exit vehicle, **Tab / Q / 1 / 2 switch protagonist**, N time of day.
 Mobile: joystick (edge = sprint), drag to look, JUMP, DRIVE/EXIT, SWITCH.
+
+## Cinematic loading and offline startup
+The loading gallery is wired through `index.html`, with a bundled fallback image so it appears even when remote artwork is unavailable. The progress indicator reports map-data and world-build stages. Map-data requests have an 18-second timeout, and the world builder yields between expensive stages so the browser can paint progress updates. The service worker shell includes the gallery, fallback art, all local runtime modules, the animation manifest, and the core animation pack.
+A full source ZIP is also generated as a GitHub Actions artifact after the project test suite passes.
