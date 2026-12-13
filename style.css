@@ -106,3 +106,17 @@ body{touch-action:none}
   #controls .joystick{flex:0 0 auto}
   #controls .action-btn,#controls .drive-btn{min-height:44px}
 }
+
+/* Functional accessibility and HUD settings */
+.game-hud{opacity:var(--hud-opacity,1)}
+.large-game-text .settings-panel,.large-game-text .game-hud{font-size:1.18em}
+.large-game-text .settings-content,.large-game-text .settings-note{font-size:1.12em}
+.high-contrast-game-ui .game-hud #hud-map{border:2px solid #fff;background:#000;box-shadow:0 0 0 2px #000}
+.high-contrast-game-ui .game-hud .hud-area,.high-contrast-game-ui .game-hud #hud-compass{background:#000;color:#fff;border:1px solid #fff}
+.high-contrast-game-ui .settings-panel{background:#000;border:2px solid #fff}
+body[data-color-assist="protanopia"] .game-hud{filter: saturate(.75) hue-rotate(18deg)}
+body[data-color-assist="deuteranopia"] .game-hud{filter: saturate(.7) hue-rotate(32deg)}
+body[data-color-assist="tritanopia"] .game-hud{filter: saturate(.75) hue-rotate(-28deg)}
+.settings-unavailable{display:flex;flex-direction:column;gap:5px;padding:14px;margin-top:10px;border:1px solid #ffffff20;border-radius:10px;background:#ffffff08}
+.settings-unavailable strong{font-size:11px}.settings-unavailable span{font-size:10px;color:#9eabb4}
+.settings-tabs{scrollbar-width:thin}
