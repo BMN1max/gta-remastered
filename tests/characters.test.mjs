@@ -138,7 +138,7 @@ t('character switch to a very distant protagonist is a clean cut, not a 300 m wh
 });
 t('roster has two ORIGINAL protagonists with distinct ids, names and heights and model slots', () => {
   assert.equal(ROSTER.length, 2); assert.notEqual(ROSTER[0].id, ROSTER[1].id); assert.notEqual(ROSTER[0].name, ROSTER[1].name); assert.notEqual(ROSTER[0].height, ROSTER[1].height);
-  for (const r of ROSTER) assert.ok(/^assets\/characters\/\w+\/\w+\.glb$/.test(r.model));
+  for (const r of ROSTER) { assert.ok(/^https:\/\/tevy\.dev\/models\/[\w-]+\/v1\/lod0\.glb$/.test(r.model)); assert.ok(/^https:\/\/tevy\.dev\/models\/[\w-]+\/v1\/lod1\.glb$/.test(r.modelMobile)); }
   const banned = /jason|lucia|duval|caminos/i; for (const r of ROSTER) assert.ok(!banned.test(JSON.stringify(r)), 'no third-party character names');
 });
 t('switching preserves each character’s position, yaw, speed and state; inactive character stays in the world', () => {
