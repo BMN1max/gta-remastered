@@ -24,7 +24,7 @@ function setLoadingProgress(value,label){
 let renderer,scene,camera;
 let timeIdx=0,world,car,chars,views={},rig=createRig(),vehicles=[],hud=null;
 let moveX=0,moveY=0,sprintHeld=false,gasHeld=false,brakeHeld=false,handbrakeHeld=false,steerLeftHeld=false,steerRightHeld=false,mouseDown=false,lastTouch=null,carSpeed=0,carSteer=0,lastFrame=0;
-let cameraYaw=0,cameraPitch=.18,lookInput=0,cameraSensitivity=1,cameraFollow=true,graphicsQuality='balanced';
+let cameraYaw=0,cameraPitch=.18,lookInput=0,cameraSensitivity=1,cameraFollow=true,graphicsQuality='balanced',invertLookY=false,reduceCameraMotion=false;
 const keys=new Set();
 let worldBounds={minX:-1370,maxX:410,minZ:-1260,maxZ:1240};
 const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
@@ -106,10 +106,10 @@ function setupInput(){
  // Desktop: click the world to capture the mouse; Escape releases it.
  canvas.addEventListener('click',()=>{if(matchMedia('(pointer:fine)').matches&&canvas.requestPointerLock)canvas.requestPointerLock();});
  document.addEventListener('pointerlockchange',()=>{mouseDown=document.pointerLockElement===canvas;});
- document.addEventListener('mousemove',e=>{if(mouseDown){cameraYaw-=e.movementX*.0026*cameraSensitivity;cameraPitch=clamp(cameraPitch+e.movementY*.0018*cameraSensitivity,-.12,.85);lookInput=.4;}});
+ document.addEventListener('mousemove',e=>{if(mouseDown){cameraYaw-=e.movementX*.0026*cameraSensitivity;cameraPitch=clamp(cameraPitch+e.movementY*.0018*cameraSensitivity*(invertLookY?-1:1),-.12,.85);lookInput=.4;}});
  // Touch drag anywhere outside the joystick rotates the camera.
  canvas.addEventListener('pointerdown',e=>{if(e.pointerType==='touch'&&!joy.contains(e.target)){lastTouch={x:e.clientX,y:e.clientY,id:e.pointerId};canvas.setPointerCapture(e.pointerId);}});
- canvas.addEventListener('pointermove',e=>{if(lastTouch&&lastTouch.id===e.pointerId){cameraYaw-=(e.clientX-lastTouch.x)*.008*cameraSensitivity;cameraPitch=clamp(cameraPitch+(e.clientY-lastTouch.y)*.004*cameraSensitivity,-.12,.85);lastTouch.x=e.clientX;lastTouch.y=e.clientY;lookInput=.4;}});
+ canvas.addEventListener('pointermove',e=>{if(lastTouch&&lastTouch.id===e.pointerId){cameraYaw-=(e.clientX-lastTouch.x)*.008*cameraSensitivity;cameraPitch=clamp(cameraPitch+(e.clientY-lastTouch.y)*.004*cameraSensitivity*(invertLookY?-1:1),-.12,.85);lastTouch.x=e.clientX;lastTouch.y=e.clientY;lookInput=.4;}});
  const touchEnd=e=>{if(lastTouch&&lastTouch.id===e.pointerId)lastTouch=null;};canvas.addEventListener('pointerup',touchEnd);canvas.addEventListener('pointercancel',touchEnd);
 }
 function queueJump(){if(chars&&chars.active.mode==='foot')chars.active.motor.jumpQueued=true;}
@@ -182,7 +182,7 @@ function update(dt){
  // Third-person camera on the active protagonist or their vehicle.
  rig.yaw=cameraYaw;rig.pitch=cameraPitch;
  const tgt=driving?{x:car.position.x,y:0,z:car.position.z}:{x:active.motor.x,y:active.motor.y*.5,z:active.motor.z};
- stepRig(rig,tgt,{dt,vehicle:driving,speed:driving?carSpeed:active.motor.speed,vehicleYaw:driving?car.rotation.y:undefined,manualInput:lookInput>0,raycast:world.raycast});
+ stepRig(rig,tgt,{dt,vehicle:driving,speed:driving?carSpeed:active.motor.speed,vehicleYaw:driving&&cameraFollow?car.rotation.y:undefined,manualInput:lookInput>0,reduceMotion:reduceCameraMotion,raycast:world.raycast});
  cameraYaw=rig.yaw;
  camera.position.set(rig.x,rig.y,rig.z);camera.lookAt(rig.lookX,rig.lookY,rig.lookZ);
  if(Math.abs(camera.fov-rig.fov)>.05){camera.fov=rig.fov;camera.updateProjectionMatrix();}
@@ -204,7 +204,7 @@ async function start(){
   if('serviceWorker'in navigator){navigator.serviceWorker.register('/sw.js').catch(e=>console.warn('Offline cache unavailable.',e));}
   setLoadingProgress(0.12,'Loading Leonida map data');
   await createWorld();setLoadingProgress(0.96,'Finalising characters and controls');setupInput();syncVisibility();updateButtons();
-  createSettings({onSensitivity:value=>cameraSensitivity=value,onCameraFollow:value=>cameraFollow=value,onGraphicsQuality:value=>{graphicsQuality=value;renderer.setPixelRatio(Math.min(devicePixelRatio||1,value==='performance'?1:value==='quality'?1.75:1.35));resize();},onMinimap:value=>{const el=$('#hud');if(el)el.hidden=!value;},onControlsVisible:value=>{$('#controls').hidden=!value;}});
+  createSettings({onSensitivity:value=>cameraSensitivity=value,onCameraFollow:value=>cameraFollow=value,onGraphicsQuality:value=>{graphicsQuality=value;renderer.setPixelRatio(Math.min(devicePixelRatio||1,value==='performance'?1:value==='quality'?1.75:1.35));resize();},onMinimap:value=>{const el=$('#hud');if(el)el.hidden=!value;},onControlsVisible:value=>{$('#controls').hidden=!value;},onInvertLookY:value=>invertLookY=value,onReduceMotion:value=>reduceCameraMotion=value});
   addEventListener('resize',resize);
   window.__gta={get chars(){return chars;},get rig(){return rig;},get world(){return world;},switchCharacter,toggleVehicle};   // test hook (read-only handles)
   setLoadingProgress(1,'Leonida is ready');loading.classList.add('done');requestAnimationFrame(animate);
