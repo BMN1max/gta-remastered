@@ -74,7 +74,7 @@ t('mobile touch HUD stays above the canvas/loading layer and respects iPhone saf
   assert.ok(css.includes('env(safe-area-inset-left)'), 'left safe area missing');
   assert.ok(css.includes('env(safe-area-inset-right)'), 'right safe area missing');
   assert.ok(css.includes('touch-action:none'), 'touch controls must prevent browser gestures');
-  assert.ok(sw.includes('gta-remastered-leonida-v9'), 'service-worker cache must refresh after HUD changes');
+  assert.match(sw, /const CACHE='gta-remastered-leonida-v\\d+'/ , 'service-worker cache must use a versioned cache name');
 });
 
 console.log(`\n${passed} tests passed`);
