@@ -77,7 +77,7 @@ body{touch-action:none}
 .settings-note,#layout-hint{font-size:10px;line-height:1.6;color:#9eabb4}.settings-footer{position:sticky;bottom:-16px;padding:12px 0 0;background:#0b131df2;font-size:9px;color:#9eabb4}
 .settings-footer button{background:#c4dce4;color:#10202a;font-weight:900;min-width:82px}
 #controls{--control-scale:1;--control-alpha:.85}
-#controls .joystick{transform:scale(var(--control-scale));transform-origin:bottom left;background:rgba(16,42,53,var(--control-alpha))}
+#controls .joystick{width:calc(98px * var(--control-scale));height:calc(98px * var(--control-scale));background:rgba(16,42,53,var(--control-alpha))} #controls .stick{width:calc(42px * var(--control-scale));height:calc(42px * var(--control-scale))}
 #controls .action-btn,#controls .drive-btn{transform:scale(var(--control-scale));opacity:var(--control-alpha)}
 #controls.layout-editing>*{outline:1px dashed #b9e7ff;outline-offset:4px}
 #controls.layout-editing .joystick,#controls.layout-editing .action-btn,#controls.layout-editing .drive-btn{touch-action:none;cursor:move}
