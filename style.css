@@ -110,7 +110,10 @@ body{touch-action:none}
 /* Functional accessibility and HUD settings */
 .game-hud{opacity:var(--hud-opacity,1)}
 .large-game-text .settings-panel,.large-game-text .game-hud{font-size:1.18em}
-.large-game-text .settings-content,.large-game-text .settings-note{font-size:1.12em}
+.large-game-text .settings-content{font-size:1.12em}
+.large-game-text .setting-row,.large-game-text .setting-toggle{font-size:15px}
+.large-game-text .settings-note,.large-game-text #layout-hint{font-size:13px}
+.large-game-text .game-hud .hud-area,.large-game-text .game-hud #hud-compass{font-size:11px}
 .high-contrast-game-ui .game-hud #hud-map{border:2px solid #fff;background:#000;box-shadow:0 0 0 2px #000}
 .high-contrast-game-ui .game-hud .hud-area,.high-contrast-game-ui .game-hud #hud-compass{background:#000;color:#fff;border:1px solid #fff}
 .high-contrast-game-ui .settings-panel{background:#000;border:2px solid #fff}
