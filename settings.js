@@ -28,12 +28,20 @@ export function createSettings({onSensitivity=()=>{},onCameraFollow=()=>{},onGra
  panel.querySelectorAll('[data-tab]').forEach(tab=>tab.addEventListener('click',()=>{panel.querySelectorAll('[data-tab]').forEach(t=>t.classList.toggle('active',t===tab));panel.querySelectorAll('[data-panel]').forEach(p=>p.hidden=p.dataset.panel!==tab.dataset.tab);}));
  function setEditing(on){editing=on;controls.classList.toggle('layout-editing',editing);const b=$('#edit-layout');if(b)b.textContent=editing?'DONE EDITING':'EDIT BUTTON POSITIONS';const hint=$('#layout-hint');if(hint)hint.textContent=editing?'Drag any visible control. Tap Done Editing when finished.':'Tap Edit, then drag controls to reposition them. Tap Done when finished.';}
  $('#edit-layout')?.addEventListener('click',()=>setEditing(!editing));
- controls.addEventListener('pointerdown',e=>{if(editing&&e.target.closest('.joystick,.action-btn,.drive-btn')){e.preventDefault();e.stopImmediatePropagation();}},true);
- controls.querySelectorAll('.joystick,.action-btn,.drive-btn').forEach(el=>{
-  el.addEventListener('pointerdown',e=>{if(!editing)return;e.preventDefault();const current=state.positions[el.id]||{x:0,y:0};drag={el,id:el.id,startX:e.clientX,startY:e.clientY,x:current.x,y:current.y};el.setPointerCapture?.(e.pointerId);});
-  el.addEventListener('pointermove',e=>{if(!editing||!drag||drag.el!==el)return;const x=clamp(drag.x+e.clientX-drag.startX,-innerWidth*.42,innerWidth*.42),y=clamp(drag.y+e.clientY-drag.startY,-innerHeight*.35,innerHeight*.35);state.positions[el.id]={x,y};el.style.translate=x+'px '+y+'px';});
-  const end=()=>{if(drag?.el===el){drag=null;save();}};el.addEventListener('pointerup',end);el.addEventListener('pointercancel',end);
+ controls.addEventListener('pointerdown',e=>{
+  if(!editing)return;const el=e.target.closest('.joystick,.action-btn,.drive-btn');if(!el)return;
+  e.preventDefault();e.stopPropagation();const pos=state.positions[el.id]||{x:0,y:0};
+  drag={el,id:el.id,startX:e.clientX,startY:e.clientY,x:pos.x,y:pos.y};
+  el.setPointerCapture?.(e.pointerId);
+ },true);
+ document.addEventListener('pointermove',e=>{
+  if(!editing||!drag)return;
+  const x=clamp(drag.x+e.clientX-drag.startX,-innerWidth*.42,innerWidth*.42);
+  const y=clamp(drag.y+e.clientY-drag.startY,-innerHeight*.35,innerHeight*.35);
+  state.positions[drag.id]={x,y};drag.el.style.translate=x+'px '+y+'px';
  });
+ const finishDrag=()=>{if(drag){drag=null;save();}};
+ document.addEventListener('pointerup',finishDrag);document.addEventListener('pointercancel',finishDrag);
  $('#reset-layout')?.addEventListener('click',()=>{state.positions={};controls.querySelectorAll('.joystick,.action-btn,.drive-btn').forEach(el=>el.style.translate='');save();setEditing(false);});
  apply();return {open,close,get settings(){return {...state};}};
 }
