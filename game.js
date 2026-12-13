@@ -9,6 +9,7 @@ import { createRig, stepRig } from './camera-rig.js';
 import { ROSTER, createCharacterManager } from './roster.js';
 import { createCharacterView } from './characters-view.js';
 import { createAnimationLibrary } from './anim-library.js';
+import { createHud } from './hud.js';
 
 const $=s=>document.querySelector(s);
 const canvas=$('#game-canvas'),loading=$('#loading'),errorBox=$('#error');
@@ -20,7 +21,7 @@ function setLoadingProgress(value,label){
  if(percent)percent.textContent=Math.round(p*100)+'%';
 }
 let renderer,scene,camera;
-let timeIdx=0,world,car,chars,views={},rig=createRig(),vehicles=[];
+let timeIdx=0,world,car,chars,views={},rig=createRig(),vehicles=[],hud=null;
 let moveX=0,moveY=0,sprintHeld=false,gasHeld=false,brakeHeld=false,handbrakeHeld=false,steerLeftHeld=false,steerRightHeld=false,mouseDown=false,lastTouch=null,carSpeed=0,carSteer=0,lastFrame=0;
 let cameraYaw=0,cameraPitch=.18,lookInput=0;
 const keys=new Set();
@@ -185,7 +186,9 @@ function update(dt){
 }
 function animate(t){
  requestAnimationFrame(animate);const dt=Math.min((t-lastFrame)/1000||0,.04);lastFrame=t;update(dt);
- const a=chars.active;if(world)world.update(dt,a.mode==='driving'?car.position:{x:a.motor.x,y:0,z:a.motor.z},camera);renderer.render(scene,camera);
+ const a=chars.active;if(world)world.update(dt,a.mode==='driving'?car.position:{x:a.motor.x,y:0,z:a.motor.z},camera);
+ if(hud&&world){const p=a.mode==='driving'?car.position:a.motor;const dirs=['N','NE','E','SE','S','SW','W','NW'];const heading=dirs[Math.round(((cameraYaw%(Math.PI*2)+Math.PI*2)%(Math.PI*2))/(Math.PI/4))%8];hud.update({player:p,yaw:cameraYaw,world,area:'LEONIDA',heading,driving:a.mode==='driving',speed:carSpeed});}
+ renderer.render(scene,camera);
 }
 async function start(){
  try{
