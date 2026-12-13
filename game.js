@@ -204,7 +204,7 @@ async function start(){
   if('serviceWorker'in navigator){navigator.serviceWorker.register('/sw.js').catch(e=>console.warn('Offline cache unavailable.',e));}
   setLoadingProgress(0.12,'Loading Leonida map data');
   await createWorld();setLoadingProgress(0.96,'Finalising characters and controls');setupInput();syncVisibility();updateButtons();
-  createSettings({onSensitivity:value=>cameraSensitivity=value,onCameraFollow:value=>cameraFollow=value,onGraphicsQuality:value=>{graphicsQuality=value;renderer.setPixelRatio(Math.min(devicePixelRatio||1,value==='performance'?1:value==='quality'?1.75:1.35));resize();},onMinimap:value=>{const el=$('#hud');if(el)el.hidden=!value;},onControlsVisible:value=>{$('#controls').hidden=!value;},onInvertLookY:value=>invertLookY=value,onReduceMotion:value=>reduceCameraMotion=value});
+  createSettings({onSensitivity:value=>cameraSensitivity=value,onCameraFollow:value=>cameraFollow=value,onGraphicsQuality:value=>{graphicsQuality=value;renderer.setPixelRatio(Math.min(devicePixelRatio||1,value==='performance'?1:value==='quality'?1.75:1.35));resize();},onMinimap:()=>{},onControlsVisible:value=>{$('#controls').hidden=!value;},onInvertLookY:value=>invertLookY=value,onReduceMotion:value=>reduceCameraMotion=value});
   addEventListener('resize',resize);
   window.__gta={get chars(){return chars;},get rig(){return rig;},get world(){return world;},switchCharacter,toggleVehicle};   // test hook (read-only handles)
   setLoadingProgress(1,'Leonida is ready');loading.classList.add('done');requestAnimationFrame(animate);
