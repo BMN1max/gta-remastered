@@ -16,4 +16,8 @@ console.log('mobile settings tests passed');
 assert.ok(game.includes('invertLookY?-1:1'),'vertical look inversion is not wired');
 assert.ok(game.includes('reduceMotion:reduceCameraMotion'),'reduced camera motion is not wired');
 assert.ok(settings.includes('data-colorAssist'),'color assistance class is not applied');
+assert.ok(settings.includes("['show-minimap-hud','minimap']")&&settings.includes("['mobile-controls','showControls']"),'linked settings controls are not synchronized');
+assert.ok(settings.includes("save();apply();"),'settings changes must re-apply and synchronize controls');
+const css=fs.readFileSync(new URL('../style.css',import.meta.url),'utf8');
+assert.ok(css.includes('.large-game-text .setting-row')&&css.includes('.large-game-text .game-hud .hud-area'),'large text must enlarge actual setting and HUD labels');
 console.log('expanded settings wiring checks passed');
