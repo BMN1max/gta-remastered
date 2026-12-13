@@ -8,12 +8,14 @@ export const ROSTER = [
   {
     id: 'eli', name: 'Eli Navarro', height: 1.82,
     model: 'https://tevy.dev/models/casual-walker/v1/lod0.glb',
+    modelMobile: 'https://tevy.dev/models/casual-walker/v1/lod1.glb',
     // Authored locomotion speeds (m/s) of the clips inside the GLB; used to scale playback and avoid foot sliding.
     clipSpeeds: { walk: 1.4, run: 3.9, sprint: 6.4 }
   },
   {
     id: 'mara', name: 'Mara Quinn', height: 1.7,
     model: 'https://tevy.dev/models/hiker/v1/lod0.glb',
+    modelMobile: 'https://tevy.dev/models/hiker/v1/lod1.glb',
     clipSpeeds: { walk: 1.35, run: 3.7, sprint: 6.0 }
   }
 ];
