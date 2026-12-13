@@ -12,6 +12,13 @@ import { createAnimationLibrary } from './anim-library.js';
 
 const $=s=>document.querySelector(s);
 const canvas=$('#game-canvas'),loading=$('#loading'),errorBox=$('#error');
+function setLoadingProgress(value,label){
+ const p=Math.max(0,Math.min(1,Number(value)||0));
+ const fill=$('#loading-progress-fill'),stage=$('#loading-stage'),percent=$('#loading-percent');
+ if(fill)fill.style.width=(p*100).toFixed(0)+'%';
+ if(stage&&label)stage.textContent=label.toUpperCase();
+ if(percent)percent.textContent=Math.round(p*100)+'%';
+}
 let renderer,scene,camera;
 let timeIdx=0,world,car,chars,views={},rig=createRig(),vehicles=[];
 let moveX=0,moveY=0,sprintHeld=false,mouseDown=false,lastTouch=null,carSpeed=0,carSteer=0,lastFrame=0;
@@ -52,7 +59,7 @@ function createCar(x,z,color=0x8d2524){
 async function createWorld(){
  scene=new THREE.Scene();
  const mobile=matchMedia('(pointer:coarse)').matches;
- world=await createLeonidaWorld(THREE,scene,renderer,{mobile});
+ world=await createLeonidaWorld(THREE,scene,renderer,{mobile,onProgress:(p,label)=>setLoadingProgress(0.12+p*0.78,label)});
  worldBounds=world.bounds;
  const collide=(x,z,r)=>{const c=world.collide(x,z,r);return{x:clamp(c.x,worldBounds.minX,worldBounds.maxX),z:clamp(c.z,worldBounds.minZ,worldBounds.maxZ),hit:c.hit};};
  chars=createCharacterManager(ROSTER,{x:world.start.x,z:world.start.z,yaw:0},collide);
@@ -167,16 +174,17 @@ function animate(t){
 }
 async function start(){
  try{
+  setLoadingProgress(0.03,'Preparing graphics');
   renderer=new THREE.WebGLRenderer({canvas,antialias:true,alpha:false,powerPreference:'high-performance'});
   renderer.setPixelRatio(Math.min(devicePixelRatio||1,1.5));renderer.setSize(innerWidth,innerHeight,false);
   renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;
   renderer.outputColorSpace=THREE.SRGBColorSpace;renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.05;
-  camera=new THREE.PerspectiveCamera(68,innerWidth/innerHeight,.25,5000);camera.position.set(0,4,16);
-  if('serviceWorker'in navigator){try{await navigator.serviceWorker.register('/sw.js');await navigator.serviceWorker.ready;}catch(e){console.warn('Offline map cache unavailable.',e);}}
-  const loadingNote=loading.querySelector('small');if(loadingNote)loadingNote.textContent='Loading Leonida roads, coastline and city blocks…';
-  await createWorld();setupInput();syncVisibility();updateButtons();addEventListener('resize',resize);
+  camera=new THREE.PerspectiveCamera(68,innerWidth/innerHeight,.25,5000);camera.position.set(0,4,16);setLoadingProgress(0.1,'Preparing Leonida');
+  if('serviceWorker'in navigator){navigator.serviceWorker.register('/sw.js').catch(e=>console.warn('Offline cache unavailable.',e));}
+  setLoadingProgress(0.12,'Loading Leonida map data');
+  await createWorld();setLoadingProgress(0.96,'Finalising characters and controls');setupInput();syncVisibility();updateButtons();addEventListener('resize',resize);
   window.__gta={get chars(){return chars;},get rig(){return rig;},get world(){return world;},switchCharacter,toggleVehicle};   // test hook (read-only handles)
-  loading.classList.add('done');requestAnimationFrame(animate);
- }catch(e){console.error(e);errorBox.hidden=false;errorBox.textContent='3D prototype could not start: '+e.message;loading.classList.add('done');}
+  setLoadingProgress(1,'Leonida is ready');loading.classList.add('done');requestAnimationFrame(animate);
+ }catch(e){console.error(e);errorBox.hidden=false;errorBox.textContent='3D prototype could not start: '+e.message;setLoadingProgress(1,'Unable to load the world');loading.classList.add('done');}
 }
 start();
