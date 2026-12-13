@@ -54,3 +54,9 @@ body{touch-action:none}
  .brake-btn{height:42px}
  .handbrake-btn{height:32px}
 }
+
+/* Compact live Leonida minimap */
+.game-hud{position:absolute;z-index:3;top:max(12px,env(safe-area-inset-top));right:14px;width:150px;display:flex;flex-direction:column;align-items:flex-end;gap:5px;pointer-events:none;text-shadow:0 1px 8px #000}
+.game-hud #hud-map{width:142px;height:142px;border-radius:18px;border:1px solid #ffffffa8;background:#14272bdd;box-shadow:0 8px 26px #0008;display:block}
+.game-hud .hud-area,.game-hud #hud-compass{padding:5px 9px;border-radius:7px;background:#071722c9;color:#fff;font-size:9px;font-weight:900;letter-spacing:1.4px}
+@media(max-width:700px){.game-hud{right:10px;top:max(10px,env(safe-area-inset-top));width:112px}.game-hud #hud-map{width:108px;height:108px;border-radius:14px}.game-hud .hud-area,.game-hud #hud-compass{font-size:8px;padding:4px 7px}}
