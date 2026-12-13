@@ -29,6 +29,7 @@
     <button id="exit-vehicle" class="drive-btn exit-btn" aria-label="Exit vehicle">EXIT CAR</button>
   </div>
 </div>
+<button id="settings-open" class="settings-open" aria-label="Open game settings">⚙</button>
 <div id="hud" class="game-hud" aria-label="Leonida minimap">
   <div class="hud-area">LEONIDA</div>
   <canvas id="hud-map" width="220" height="220" aria-label="Nearby streets and player position"></canvas>
@@ -47,5 +48,38 @@
     <b id="loading-stage">PREPARING THE WORLD</b>
     <small id="loading-percent">0%</small>
   </div>
-</div><div class="error" id="error" hidden></div>
+</div>
+<section id="settings-panel" class="settings-panel" aria-label="Game settings" hidden>
+ <header class="settings-header"><div><small>GTA REMASTERED</small><h2>SETTINGS</h2></div><button id="settings-close" aria-label="Close settings">✕</button></header>
+ <nav class="settings-tabs" aria-label="Settings categories">
+  <button class="settings-tab active" data-tab="controls">CONTROLS</button><button class="settings-tab" data-tab="gameplay">GAMEPLAY</button><button class="settings-tab" data-tab="display">DISPLAY</button><button class="settings-tab" data-tab="audio">AUDIO</button>
+ </nav>
+ <div class="settings-content" data-panel="controls">
+  <h3>TOUCH CONTROLS</h3>
+  <label class="setting-row"><span>Camera sensitivity <output id="sensitivity-value">100%</output></span><input id="camera-sensitivity" type="range" min="40" max="180" value="100"></label>
+  <label class="setting-row"><span>Control size <output id="control-size-value">100%</output></span><input id="control-size" type="range" min="75" max="140" value="100"></label>
+  <label class="setting-row"><span>Control opacity <output id="control-opacity-value">85%</output></span><input id="control-opacity" type="range" min="35" max="100" value="85"></label>
+  <label class="setting-toggle"><span>Left-handed layout</span><input id="left-handed" type="checkbox"></label>
+  <label class="setting-toggle"><span>Show touch controls</span><input id="show-controls" type="checkbox" checked></label>
+  <div class="settings-actions"><button id="edit-layout">EDIT BUTTON POSITIONS</button><button id="reset-layout">RESET LAYOUT</button></div>
+  <p id="layout-hint">Tap Edit, then drag controls to reposition them. Tap Done when finished.</p>
+ </div>
+ <div class="settings-content" data-panel="gameplay" hidden>
+  <h3>GAMEPLAY</h3>
+  <label class="setting-toggle"><span>Hold to sprint</span><input id="hold-sprint" type="checkbox" checked></label>
+  <label class="setting-toggle"><span>Camera follow</span><input id="camera-follow" type="checkbox" checked></label>
+  <p class="settings-note">Combat targeting, weapons, wanted level and advanced vehicle systems will appear when their gameplay systems are implemented.</p>
+ </div>
+ <div class="settings-content" data-panel="display" hidden>
+  <h3>DISPLAY & GRAPHICS</h3>
+  <label class="setting-row"><span>Rendering quality</span><select id="graphics-quality"><option value="performance">Performance</option><option value="balanced" selected>Balanced</option><option value="quality">Quality</option></select></label>
+  <label class="setting-toggle"><span>Show minimap</span><input id="show-minimap" type="checkbox" checked></label>
+  <p class="settings-note">Graphics quality changes the rendering pixel ratio. Shadow and texture controls depend on the available device/GPU.</p>
+ </div>
+ <div class="settings-content" data-panel="audio" hidden>
+  <h3>AUDIO</h3><p class="settings-note">Audio sliders will become active when the game audio and radio systems are connected. No inactive setting is presented as working.</p>
+ </div>
+ <footer class="settings-footer"><span id="settings-status">Settings save automatically on this device.</span><button id="settings-done">DONE</button></footer>
+</section>
+<div class="error" id="error" hidden></div>
 </main><script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js"}}</script><script src="/loading-gallery.js" defer></script><script type="module" src="/game.js"></script></body></html>
