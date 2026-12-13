@@ -31,6 +31,9 @@ export function createSettings({
   document.body.dataset.colorAssist=state.colorAssist||'off';
   const hud=$('#hud');
   if(hud){hud.hidden=!state.showHud||!state.minimap;hud.style.setProperty('--hud-opacity',String(state.hudOpacity/100));}
+  for(const [id,key] of [['left-handed','leftHanded'],['show-controls','showControls'],['camera-follow','cameraFollow'],['show-minimap','minimap'],['show-minimap-hud','minimap'],['mobile-controls','showControls'],['large-text','largeText'],['high-contrast','highContrast'],['reduce-motion','reduceMotion'],['invert-look-y','invertLookY'],['show-hud','showHud']]){
+   const el=$('#'+id);if(el)el.checked=!!state[key];
+  }
   onSensitivity(state.sensitivity/100);
   onCameraFollow(!!state.cameraFollow);
   onGraphicsQuality(state.quality);
@@ -51,10 +54,10 @@ export function createSettings({
   if(out)out.textContent=state[key]+unit;
   el.addEventListener('input',update);
  };
- const toggle=(id,key,callback)=>{
+ const toggle=(id,key)=>{
   const el=$('#'+id);if(!el)return;
   el.checked=!!state[key];
-  el.addEventListener('change',()=>{state[key]=el.checked;save();apply();callback?.(el.checked);});
+  el.addEventListener('change',()=>{state[key]=el.checked;save();apply();});
  };
  range('camera-sensitivity','sensitivity',40,180);
  range('control-size','size',75,140);
@@ -62,14 +65,14 @@ export function createSettings({
  range('hud-opacity','hudOpacity',35,100);
  toggle('left-handed','leftHanded');
  toggle('show-controls','showControls');
- toggle('camera-follow','cameraFollow',onCameraFollow);
- toggle('show-minimap','minimap',onMinimap);
+ toggle('camera-follow','cameraFollow');
+ toggle('show-minimap','minimap');
  toggle('large-text','largeText');
  toggle('high-contrast','highContrast');
- toggle('reduce-motion','reduceMotion',onReduceMotion);
- toggle('invert-look-y','invertLookY',onInvertLookY);
+ toggle('reduce-motion','reduceMotion');
+ toggle('invert-look-y','invertLookY');
  toggle('show-hud','showHud');
- toggle('show-minimap-hud','minimap',onMinimap);
+ toggle('show-minimap-hud','minimap');
  toggle('mobile-controls','showControls');
  const quality=$('#graphics-quality');
  if(quality){quality.value=state.quality;quality.addEventListener('change',()=>{state.quality=quality.value;save();apply();});}
