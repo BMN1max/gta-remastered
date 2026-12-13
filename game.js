@@ -66,7 +66,7 @@ async function createWorld(){
  chars=createCharacterManager(ROSTER,{x:world.start.x,z:world.start.z,yaw:0},collide);
  chars.collide=collide;
  const animLib=createAnimationLibrary(THREE,{baseUrl:'assets/animations/',maxResident:2});   // loads manifest only; packs on demand
- for(const c of chars.chars){views[c.id]=createCharacterView(THREE,GLTFLoader,c,animLib);scene.add(views[c.id].root);}
+ for(const c of chars.chars){const modelDef=mobile&&c.modelMobile?{...c,model:c.modelMobile}:c;views[c.id]=createCharacterView(THREE,GLTFLoader,modelDef,animLib);scene.add(views[c.id].root);}
  car=createCar(world.carStart.x,world.carStart.z,0x8b2420);car.rotation.y=world.carYaw;
  vehicles=[{id:'car1',x:car.position.x,z:car.position.z,yaw:car.rotation.y,driver:null}];
  const a=chars.active.motor;rig.x=a.x;rig.y=3.2;rig.z=a.z-8;
