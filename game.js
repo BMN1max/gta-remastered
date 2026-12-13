@@ -21,7 +21,7 @@ function setLoadingProgress(value,label){
 }
 let renderer,scene,camera;
 let timeIdx=0,world,car,chars,views={},rig=createRig(),vehicles=[];
-let moveX=0,moveY=0,sprintHeld=false,mouseDown=false,lastTouch=null,carSpeed=0,carSteer=0,lastFrame=0;
+let moveX=0,moveY=0,sprintHeld=false,gasHeld=false,brakeHeld=false,handbrakeHeld=false,steerLeftHeld=false,steerRightHeld=false,mouseDown=false,lastTouch=null,carSpeed=0,carSteer=0,lastFrame=0;
 let cameraYaw=0,cameraPitch=.18,lookInput=0;
 const keys=new Set();
 let worldBounds={minX:-1370,maxX:410,minZ:-1260,maxZ:1240};
@@ -80,6 +80,13 @@ function setupInput(){
  joy.addEventListener('pointermove',e=>{if(e.pointerId===pointer)joyMove(e);});
  const joyEnd=e=>{if(e.pointerId===pointer){pointer=null;moveX=moveY=0;stick.style.transform='translate(0,0)';}};
  joy.addEventListener('pointerup',joyEnd);joy.addEventListener('pointercancel',joyEnd);
+ const bindHold=(selector,set)=>{const el=$(selector);if(!el)return;const down=e=>{e.preventDefault();set(true);if(el.setPointerCapture)el.setPointerCapture(e.pointerId);};const up=()=>set(false);el.addEventListener('pointerdown',down);for(const type of ['pointerup','pointercancel','lostpointercapture'])el.addEventListener(type,up);};
+ bindHold('#sprint-btn',v=>sprintHeld=v);
+ bindHold('#accelerate',v=>gasHeld=v);
+ bindHold('#brake',v=>brakeHeld=v);
+ bindHold('#handbrake',v=>handbrakeHeld=v);
+ bindHold('#steer-left',v=>steerLeftHeld=v);
+ bindHold('#steer-right',v=>steerRightHeld=v);
  addEventListener('keydown',e=>{
   const k=e.key.toLowerCase();keys.add(k);
   if(k==='e')toggleVehicle();
@@ -121,10 +128,18 @@ function updateButtons(){
  b.textContent=a.mode==='driving'?'EXIT CAR':'DRIVE';
  $('#jump').style.display=a.mode==='driving'?'none':'';
  const other=chars.chars.find(c=>c!==a);$('#switch-btn').textContent=other?other.name.split(' ')[0].toUpperCase():'SWITCH';
+ const driving=a.mode==='driving';
+ $('#joystick').hidden=driving;$('#sprint-btn').hidden=driving;$('#foot-actions').hidden=driving;
+ $('#drive-steering').hidden=!driving;$('#drive-actions').hidden=!driving;
 }
 function syncVehicleRecord(){const r=vehicles[0];r.x=car.position.x;r.z=car.position.z;r.yaw=car.rotation.y;}
-function driveCar(throttle,steer,dt){
- carSpeed=clamp(carSpeed+throttle*17*dt,-12,34);carSpeed*=Math.pow(.985,dt*60);
+function driveCar(throttle,steer,dt,braking=false,handbrake=false){
+ if(braking){
+  const decel=34*dt;
+  if(Math.abs(carSpeed)>.35)carSpeed=carSpeed>0?Math.max(0,carSpeed-decel):Math.min(0,carSpeed+decel);
+  else carSpeed=Math.max(-9,carSpeed-10*dt);
+ }else carSpeed=clamp(carSpeed+throttle*17*dt,-12,34);
+ carSpeed*=Math.pow(handbrake?.88:.985,dt*60);
  carSteer=THREE.MathUtils.damp(carSteer,clamp(steer,-1,1),7,dt);
  car.rotation.y+=carSteer*carSpeed*.018*dt;
  const dir=forwardVector(car.rotation.y);car.position.addScaledVector(dir,carSpeed*dt);
@@ -137,9 +152,9 @@ function update(dt){
  const active=chars.active,driving=active.mode==='driving';
  lookInput=Math.max(0,lookInput-dt);
  if(driving){
-  const throttle=(keys.has('w')||keys.has('arrowup')?-1:0)+(keys.has('s')||keys.has('arrowdown')?1:0)-moveY;
-  const steer=(keys.has('a')||keys.has('arrowleft')?-1:0)+(keys.has('d')||keys.has('arrowright')?1:0)+moveX;
-  driveCar(throttle,steer,dt);
+  const throttle=(keys.has('w')||keys.has('arrowup')?1:0)-(keys.has('s')||keys.has('arrowdown')?1:0)+(gasHeld?1:0);
+  const steer=(keys.has('a')||keys.has('arrowleft')?-1:0)+(keys.has('d')||keys.has('arrowright')?1:0)+(steerLeftHeld?-1:0)+(steerRightHeld?1:0);
+  driveCar(throttle,steer,dt,brakeHeld,handbrakeHeld);
  }else if(vehicles[0].driver){driveCar(0,0,dt);carSpeed*=Math.pow(.9,dt*60);}   // a parked driver's car rolls to a stop
  syncVehicleRecord();
  if(driving){active.motor.x=car.position.x;active.motor.z=car.position.z;}
