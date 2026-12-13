@@ -62,6 +62,7 @@ async function createWorld(){
  const mobile=matchMedia('(pointer:coarse)').matches;
  world=await createLeonidaWorld(THREE,scene,renderer,{mobile,onProgress:(p,label)=>setLoadingProgress(0.12+p*0.78,label)});
  worldBounds=world.bounds;
+ hud=createHud(document.querySelector('#hud'));
  const collide=(x,z,r)=>{const c=world.collide(x,z,r);return{x:clamp(c.x,worldBounds.minX,worldBounds.maxX),z:clamp(c.z,worldBounds.minZ,worldBounds.maxZ),hit:c.hit};};
  chars=createCharacterManager(ROSTER,{x:world.start.x,z:world.start.z,yaw:0},collide);
  chars.collide=collide;
