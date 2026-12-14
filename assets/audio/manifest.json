@@ -1,0 +1,15 @@
+{
+  "version": 1,
+  "format": "procedural-web-audio",
+  "assets": [],
+  "planned": [
+    "ambience-neighbourhood.ogg",
+    "engine-idle.ogg",
+    "engine-rev.ogg",
+    "footstep-concrete.wav",
+    "footstep-grass.wav",
+    "vehicle-horn.wav",
+    "ui-click.wav"
+  ],
+  "note": "Current sounds are synthesized by audio-engine.js; imported licensed files will be added here."
+}
