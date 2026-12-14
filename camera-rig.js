@@ -23,8 +23,8 @@ export function stepRig(rig, t, o) {
     const k = hit == null ? 1 : Math.max(0, hit * 0.8);
     px = t.x + rx * sh * k; pz = t.z + rz * sh * k;
   }
-  const dist = (veh ? 9.2 + Math.min(speed, 34) * 0.04 : 6.4);
-  const height = (veh ? 3.3 : 2.65) + rig.pitch * 5;
+  const dist = (veh ? 9.2 + Math.min(speed, 34) * 0.04 : (rig.distance || 6.4));
+  const height = (veh ? 3.3 : (rig.height || 2.65)) + rig.pitch * 5;
   const dx = -Math.sin(rig.yaw) * dist, dz = -Math.cos(rig.yaw) * dist;
 
   let clear = 1;
