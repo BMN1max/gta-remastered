@@ -5,7 +5,7 @@ import { angDiff } from './movement.js';
 
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 export function createRig() {
-  return { yaw: 0, pitch: 0.18, x: 0, y: 3, z: -8, fov: 68, clear: 1, transition: 0, lookX: 0, lookY: 1.5, lookZ: 0, init: false };
+  return { yaw: 0, pitch: 0.18, x: 0, y: 3, z: -8, fov: 68, clear: 1, transition: 0, lookX: 0, lookY: 1.5, lookZ: 0, distance: 6.4, height: 2.65, init: false };
 }
 
 /* target {x,y,z}; o { dt, vehicle, speed, vehicleYaw, manualInput, raycast(x0,z0,x1,z1)->t|null } */
