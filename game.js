@@ -21,6 +21,7 @@ let renderer,scene,camera,audio;
 let cameraMode=1;
 const CAMERA_MODES=[{distance:4.0,height:2.15,label:'CLOSE'},{distance:5.0,height:2.35,label:'STANDARD'},{distance:6.4,height:2.65,label:'WIDE'}];
 let timeIdx=0,world,car,chars,views={},rig=createRig(),vehicles=[],hud=null,hudFailed=false,stamina=100,landscapeAsked=false;
+rig.distance=CAMERA_MODES[cameraMode].distance;rig.height=CAMERA_MODES[cameraMode].height;
 let moveX=0,moveY=0,sprintHeld=false,mouseDown=false,lastTouch=null,carSpeed=0,carSteer=0,lastFrame=0;
 let mobileAccelerate=false,mobileBrake=false,mobileHandbrake=false;
 let cameraYaw=0,cameraPitch=.18,lookInput=0,cameraSensitivity=1,cameraFollow=true,graphicsQuality='balanced',invertLookY=false;
@@ -169,7 +170,7 @@ function update(dt){
  const active=chars.active,driving=active.mode==='driving';
  lookInput=Math.max(0,lookInput-dt);
  if(driving){
-  audio?.setDriving(Math.abs(carSpeed)/34);
+  audio?.setDriving(Math.max(.18,Math.abs(carSpeed)/34));
   const throttle=clamp((keys.has('w')||keys.has('arrowup')?-1:0)+(keys.has('s')||keys.has('arrowdown')?1:0)-moveY+(mobileAccelerate?-1:0)+(mobileBrake?1:0),-1,1);
   const steer=(keys.has('a')||keys.has('arrowleft')?-1:0)+(keys.has('d')||keys.has('arrowright')?1:0)+moveX;
   driveCar(throttle,steer,dt);
