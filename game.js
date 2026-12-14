@@ -14,7 +14,7 @@ import { createSettings } from './settings.js';
 import { requestLandscapeMode } from './orientation.js';
 import { createGameAudio } from './audio-engine.js';
 
-const BUILD='2026-12-14 gta-mobile-controller-v2-audio-foundation';   // visible in the console and as window.__gta.build
+const BUILD='2026-12-14 gta-mobile-controller-v3-playstation-modes';   // visible in the console and as window.__gta.build
 const $=s=>document.querySelector(s);
 const canvas=$('#game-canvas'),loading=$('#loading'),errorBox=$('#error');
 let renderer,scene,camera,audio;
@@ -24,6 +24,7 @@ let timeIdx=0,world,car,chars,views={},rig=createRig(),vehicles=[],hud=null,hudF
 rig.distance=CAMERA_MODES[cameraMode].distance;rig.height=CAMERA_MODES[cameraMode].height;
 let moveX=0,moveY=0,sprintHeld=false,mouseDown=false,lastTouch=null,carSpeed=0,carSteer=0,lastFrame=0;
 let mobileAccelerate=false,mobileBrake=false,mobileHandbrake=false;
+const dpadHeld=new Set();
 let cameraYaw=0,cameraPitch=.18,lookInput=0,cameraSensitivity=1,cameraFollow=true,graphicsQuality='balanced',invertLookY=false;
 const keys=new Set();
 let worldBounds={minX:-1370,maxX:410,minZ:-1260,maxZ:1240};
@@ -114,10 +115,19 @@ function setupInput(){
  addEventListener('keyup',e=>keys.delete(e.key.toLowerCase()));addEventListener('blur',()=>keys.clear());
  const bindHold=(id,setter)=>{const el=$('#'+id);if(!el)return;const down=e=>{e.preventDefault();setter(true);el.classList.add('is-held');try{el.setPointerCapture(e.pointerId);}catch{}};const up=()=>{setter(false);el.classList.remove('is-held');};el.addEventListener('pointerdown',down);el.addEventListener('pointerup',up);el.addEventListener('pointercancel',up);el.addEventListener('lostpointercapture',up);};
  bindHold('r2-btn',v=>mobileAccelerate=v);bindHold('l2-btn',v=>mobileBrake=v);bindHold('l1-btn',v=>mobileHandbrake=v);
+ const bindDpad=(id,key)=>{const el=$('#'+id);if(!el)return;const down=e=>{e.preventDefault();dpadHeld.add(key);el.classList.add('is-held');};const up=()=>{dpadHeld.delete(key);el.classList.remove('is-held');};el.addEventListener('pointerdown',down);el.addEventListener('pointerup',up);el.addEventListener('pointercancel',up);el.addEventListener('lostpointercapture',up);};
+ bindDpad('dpad-up','up');bindDpad('dpad-down','down');bindDpad('dpad-left','left');bindDpad('dpad-right','right');
+ const tap=(id,fn)=>$('#'+id)?.addEventListener('pointerdown',e=>{e.preventDefault();fn();});
+ tap('menu-btn',()=>$('#settings-panel').hidden=false);
+ tap('touchpad-btn',()=>{const map=$('#hud-map')?.parentElement;if(map)map.hidden=!map.hidden;});
+ tap('triangle-btn',toggleVehicle);
+ tap('cross-btn',()=>{if(chars?.active.mode==='driving')mobileAccelerate=true;else queueJump();});
+ tap('square-btn',()=>{if(chars?.active.mode==='driving')mobileHandbrake=true;else audio?.click();});
+ tap('circle-btn',()=>{if(chars?.active.mode==='driving')mobileBrake=true;else{ sprintHeld=true;$('#circle-btn').classList.add('is-held'); }});
+ for(const id of ['cross-btn','square-btn','circle-btn']){const el=$('#'+id);const release=()=>{if(id==='cross-btn')mobileAccelerate=false;if(id==='square-btn')mobileHandbrake=false;if(id==='circle-btn'){mobileBrake=false;sprintHeld=false;el.classList.remove('is-held');}};el?.addEventListener('pointerup',release);el?.addEventListener('pointercancel',release);el?.addEventListener('lostpointercapture',release);}
  $('#camera-btn').addEventListener('pointerdown',e=>{e.preventDefault();cameraMode=(cameraMode+1)%CAMERA_MODES.length;rig.distance=CAMERA_MODES[cameraMode].distance;rig.height=CAMERA_MODES[cameraMode].height;$('#camera-btn').textContent=CAMERA_MODES[cameraMode].label;});
  $('#horn-btn').addEventListener('pointerdown',e=>{e.preventDefault();if(chars?.active.mode==='driving')audio?.horn();});
- $('#map-btn').addEventListener('pointerdown',e=>{e.preventDefault();const map=$('#hud-map')?.parentElement;if(map)map.hidden=!map.hidden;});
- $('#pause-btn').addEventListener('pointerdown',e=>{e.preventDefault();$('#settings-panel').hidden=false;});
+ 
  $('#r1-btn').addEventListener('pointerdown',e=>{e.preventDefault();toggleVehicle();});
  $('#vehicle-btn').addEventListener('pointerdown',e=>{e.preventDefault();toggleVehicle();});
  $('#switch-btn').addEventListener('pointerdown',e=>{e.preventDefault();switchCharacter();});
@@ -150,10 +160,15 @@ function toggleVehicle(){
  syncVisibility();updateButtons();
 }
 function updateButtons(){
- const a=chars.active,b=$('#vehicle-btn');
- b.textContent=a.mode==='driving'?'EXIT CAR':'DRIVE';
- $('#jump').style.display=a.mode==='driving'?'none':'';
- const other=chars.chars.find(c=>c!==a);$('#switch-btn').textContent=other?other.name.split(' ')[0].toUpperCase():'SWITCH';
+ const driving=chars.active.mode==='driving',pad=$('#controls');
+ pad.classList.toggle('mode-drive',driving);pad.classList.toggle('mode-foot',!driving);
+ $('#triangle-btn').setAttribute('aria-label',driving?'Exit vehicle':'Enter vehicle');
+ $('#triangle-btn').title=driving?'Exit vehicle':'Enter vehicle';
+ $('#cross-btn').textContent=driving?'×':'×';
+ $('#square-btn').textContent='□';$('#circle-btn').textContent='○';$('#triangle-btn').textContent='△';
+ $('#r1-btn').textContent=driving?'EXIT':'ENTER';
+ $('#l1-btn').textContent=driving?'HANDBRAKE':'L1';
+ $('#r2-btn').textContent='R2';$('#l2-btn').textContent='L2';
 }
 function syncVehicleRecord(){const r=vehicles[0];r.x=car.position.x;r.z=car.position.z;r.yaw=car.rotation.y;}
 function driveCar(throttle,steer,dt){
@@ -171,16 +186,16 @@ function update(dt){
  lookInput=Math.max(0,lookInput-dt);
  if(driving){
   audio?.setDriving(Math.max(.18,Math.abs(carSpeed)/34));
-  const throttle=clamp((keys.has('w')||keys.has('arrowup')?-1:0)+(keys.has('s')||keys.has('arrowdown')?1:0)-moveY+(mobileAccelerate?-1:0)+(mobileBrake?1:0),-1,1);
-  const steer=(keys.has('a')||keys.has('arrowleft')?-1:0)+(keys.has('d')||keys.has('arrowright')?1:0)+moveX;
+  const throttle=clamp((keys.has('w')||keys.has('arrowup')||dpadHeld.has('up')?-1:0)+(keys.has('s')||keys.has('arrowdown')||dpadHeld.has('down')?1:0)-moveY+(mobileAccelerate?-1:0)+(mobileBrake?1:0),-1,1);
+  const steer=(keys.has('a')||keys.has('arrowleft')||dpadHeld.has('left')?-1:0)+(keys.has('d')||keys.has('arrowright')||dpadHeld.has('right')?1:0)+moveX;
   driveCar(throttle,steer,dt);
  }else if(vehicles[0].driver){driveCar(0,0,dt);carSpeed*=Math.pow(.9,dt*60);audio?.setDriving(0);}   // a parked driver's car rolls to a stop
  syncVehicleRecord();
  if(driving){active.motor.x=car.position.x;active.motor.z=car.position.z;}
  else{
   const fwd=forwardVector(cameraYaw),right=v(fwd.z,0,-fwd.x);
-  const fi=(keys.has('w')||keys.has('arrowup')?1:0)-(keys.has('s')||keys.has('arrowdown')?1:0)-moveY;
-  const ri=(keys.has('d')||keys.has('arrowright')?1:0)-(keys.has('a')||keys.has('arrowleft')?1:0)+moveX;
+  const fi=(keys.has('w')||keys.has('arrowup')||dpadHeld.has('up')?1:0)-(keys.has('s')||keys.has('arrowdown')||dpadHeld.has('down')?1:0)-moveY;
+  const ri=(keys.has('d')||keys.has('arrowright')||dpadHeld.has('right')?1:0)-(keys.has('a')||keys.has('arrowleft')||dpadHeld.has('left')?1:0)+moveX;
   let dx=fwd.x*fi+right.x*ri,dz=fwd.z*fi+right.z*ri;const len=Math.hypot(dx,dz);
   const mag=Math.min(1,len);if(len>0){dx/=len;dz/=len;}
   const stick=Math.hypot(moveX,moveY);
