@@ -31,8 +31,8 @@ export function createGameAudio(){
   if(amount>.02&&!engineOsc){engineOsc=ctx.createOscillator();engineGain=ctx.createGain();engineOsc.type='sawtooth';engineOsc.frequency.value=52;engineGain.gain.value=.0001;engineOsc.connect(engineGain);engineGain.connect(master);engineOsc.start();}
   if(engineOsc){engineOsc.frequency.setTargetAtTime(48+amount*105,ctx.currentTime,.12);engineGain.gain.setTargetAtTime(amount>.02?.045:0,ctx.currentTime,.18);}
  }
- function setFootsteps(moving,sprinting,speed){
-  if(!unlocked||!moving)return;stepTimer-=1/60;if(stepTimer>0)return;stepTimer=sprinting?.28:.43;
+ function setFootsteps(moving,sprinting,speed,dt=1/60){
+  if(!unlocked||!moving)return;stepTimer-=dt;if(stepTimer>0)return;stepTimer=sprinting?.28:.43;
   noise(.09,sprinting?.075:.045,sprinting?650:420);tone(sprinting?95:125,.055,'triangle',.025,-28);
  }
  return {unlock, setDriving, setFootsteps,
