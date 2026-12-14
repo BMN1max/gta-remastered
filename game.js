@@ -122,18 +122,13 @@ function setupInput(){
  tap('touchpad-btn',()=>{const map=$('#hud-map')?.parentElement;if(map)map.hidden=!map.hidden;});
  tap('triangle-btn',toggleVehicle);
  tap('cross-btn',()=>{if(chars?.active.mode==='driving')mobileAccelerate=true;else queueJump();});
- tap('square-btn',()=>{if(chars?.active.mode==='driving')mobileHandbrake=true;else audio?.click();});
+ tap('square-btn',()=>{if(chars?.active.mode==='foot')switchCharacter();else mobileHandbrake=true;});
  tap('circle-btn',()=>{if(chars?.active.mode==='driving')mobileBrake=true;else{ sprintHeld=true;$('#circle-btn').classList.add('is-held'); }});
- for(const id of ['cross-btn','square-btn','circle-btn']){const el=$('#'+id);const release=()=>{if(id==='cross-btn')mobileAccelerate=false;if(id==='square-btn')mobileHandbrake=false;if(id==='circle-btn'){mobileBrake=false;sprintHeld=false;el.classList.remove('is-held');}};el?.addEventListener('pointerup',release);el?.addEventListener('pointercancel',release);el?.addEventListener('lostpointercapture',release);}
+ for(const id of ['cross-btn','square-btn','circle-btn']){const el=$('#'+id);const release=()=>{if(id==='cross-btn')mobileAccelerate=false;if(id==='square-btn'&&chars?.active.mode==='driving')mobileHandbrake=false;if(id==='circle-btn'){mobileBrake=false;sprintHeld=false;el.classList.remove('is-held');}};el?.addEventListener('pointerup',release);el?.addEventListener('pointercancel',release);el?.addEventListener('lostpointercapture',release);}
  $('#camera-btn').addEventListener('pointerdown',e=>{e.preventDefault();cameraMode=(cameraMode+1)%CAMERA_MODES.length;rig.distance=CAMERA_MODES[cameraMode].distance;rig.height=CAMERA_MODES[cameraMode].height;$('#camera-btn').textContent=CAMERA_MODES[cameraMode].label;});
  $('#horn-btn').addEventListener('pointerdown',e=>{e.preventDefault();if(chars?.active.mode==='driving')audio?.horn();});
  
- $('#r1-btn').addEventListener('pointerdown',e=>{e.preventDefault();toggleVehicle();});
- $('#vehicle-btn').addEventListener('pointerdown',e=>{e.preventDefault();toggleVehicle();});
- $('#switch-btn').addEventListener('pointerdown',e=>{e.preventDefault();switchCharacter();});
- $('#jump').addEventListener('pointerdown',e=>{e.preventDefault();queueJump();});
- $('#run-btn').addEventListener('pointerdown',e=>{e.preventDefault();sprintHeld=!sprintHeld;e.currentTarget.setAttribute('aria-pressed',String(sprintHeld));e.currentTarget.classList.toggle('is-held',sprintHeld);});
- $('#run-btn').addEventListener('contextmenu',e=>e.preventDefault());
+ bindHold('r1-btn',v=>{if(chars?.active.mode==='driving')mobileHandbrake=v;});
  addEventListener('pointerdown',()=>{if(landscapeAsked)return;landscapeAsked=true;requestLandscapeMode();},{once:false});
  // Desktop: click the world to capture the mouse; Escape releases it.
  canvas.addEventListener('click',()=>{if(matchMedia('(pointer:fine)').matches&&canvas.requestPointerLock)canvas.requestPointerLock();});
@@ -166,8 +161,10 @@ function updateButtons(){
  $('#triangle-btn').title=driving?'Exit vehicle':'Enter vehicle';
  $('#cross-btn').textContent=driving?'×':'×';
  $('#square-btn').textContent='□';$('#circle-btn').textContent='○';$('#triangle-btn').textContent='△';
+ $('#square-btn').setAttribute('aria-label',driving?'Square: handbrake':'Square: switch character');
  $('#r1-btn').textContent=driving?'EXIT':'ENTER';
  $('#l1-btn').textContent=driving?'HANDBRAKE':'L1';
+ $('#r1-btn').textContent=driving?'HANDBRAKE':'R1';
  $('#r2-btn').textContent='R2';$('#l2-btn').textContent='L2';
 }
 function syncVehicleRecord(){const r=vehicles[0];r.x=car.position.x;r.z=car.position.z;r.yaw=car.rotation.y;}
