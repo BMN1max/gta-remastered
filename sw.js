@@ -1,4 +1,4 @@
-const CACHE='gta-remastered-leonida-v8';
+const CACHE='gta-remastered-leonida-v9';
 const DATA_PREFIX='/fbritoferreira/gta6/0ca313cea7669f199317cad818b9499f43aa8b26/public/data/';
 const SHELL=['/', '/index.html', '/style.css', '/hud.css', '/loading-gallery.css', '/anim-library.js', '/anim-pack.js', '/anim-retarget.js', '/arch.js', '/atmosphere.js', '/camera-rig.js', '/characters-view.js', '/city-gen.js', '/game.js', '/audio-engine.js', '/settings.js', '/geom.js', '/hud.js', '/leonida-world.js', '/loading-gallery.js', '/movement.js', '/orientation.js', '/roster.js', '/textures.js', '/world-heightfield.js', '/world-streamer.js', '/world-terrain.js', '/manifest.webmanifest'];
 // App code/markup/styles: NETWORK-FIRST so a new deploy reaches returning players immediately; the cache is the offline fallback.
