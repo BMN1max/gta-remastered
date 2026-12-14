@@ -13,7 +13,7 @@ import { createHud } from './hud.js';
 import { createSettings } from './settings.js';
 import { requestLandscapeMode } from './orientation.js';
 
-const BUILD='2026-12-13 hud+characters+anim-v6';   // visible in the console and as window.__gta.build
+const BUILD='2026-12-14 gta-mobile-controller-v1';   // visible in the console and as window.__gta.build
 const $=s=>document.querySelector(s);
 const canvas=$('#game-canvas'),loading=$('#loading'),errorBox=$('#error');
 let renderer,scene,camera;
