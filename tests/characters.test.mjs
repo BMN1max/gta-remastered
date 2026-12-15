@@ -121,7 +121,7 @@ t('camera recovers smoothly after an obstruction ends: clearance eases out monot
 });
 t('vehicle camera: FOV widens with speed; yaw auto-follows vehicle heading unless the player is looking around', () => {
   const rig = createRig(); for (let i = 0; i < 240; i++) stepRig(rig, { x: 0, y: 0, z: 0 }, { dt: DT, vehicle: true, speed: 30, vehicleYaw: 1.2 });
-  assert.ok(rig.fov > 76, 'fov ' + rig.fov); assert.ok(Math.abs(rig.yaw - 1.2) < 0.05, 'yaw ' + rig.yaw);
+  assert.ok(rig.fov > 70 && rig.fov < 76, 'fov ' + rig.fov); assert.ok(Math.abs(rig.yaw - 1.2) < 0.05, 'yaw ' + rig.yaw);
   const r2 = createRig(); for (let i = 0; i < 120; i++) stepRig(r2, { x: 0, y: 0, z: 0 }, { dt: DT, vehicle: true, speed: 30, vehicleYaw: 1.2, manualInput: true }); assert.equal(r2.yaw, 0);
 });
 t('character switch: camera glides to the new protagonist (slower blend, no teleport)', () => {

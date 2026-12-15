@@ -253,4 +253,12 @@ t('wall grime band: bottom vertices are darker than top ones on tall walls', () 
   assert.ok(lo < hi * 0.75, `bottom ${lo} vs top ${hi}`);
 });
 
+t('round colliders (trunks/poles): player is pushed out, centre case handled, works together with walls', () => {
+  const g = G.createCollisionGrid(48); g.addCircle(10, 10, 0.4);
+  let r = g.resolve(10.1, 10.1, 0.45); assert.ok(r.hit && Math.hypot(r.x - 10, r.z - 10) >= 0.85 - 1e-9);
+  r = g.resolve(30, 30, 0.45); assert.ok(!r.hit);
+  r = g.resolve(10, 10, 0.45); assert.ok(r.hit && Number.isFinite(r.x + r.z), 'exact centre handled');
+  g.add(square(0, 0, 8)); r = g.resolve(9.0, 5, 0.45); assert.ok(!g.inside(r.x, r.z) && Math.hypot(r.x - 10, r.z - 10) >= 0.85 - 1e-6, 'wall + trunk together');
+});
+
 console.log(`\n${passed} tests passed`);

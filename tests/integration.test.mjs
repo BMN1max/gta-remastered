@@ -40,9 +40,9 @@ t('character view captures the rest snapshot before the mixer exists and hides u
   assert.ok(s.indexOf('snapshotRest(avatar)') < s.indexOf('new THREE.AnimationMixer(avatar)'));
   assert.match(s, /avatar\.visible = false/); assert.match(s, /clearTimeout\(view\.revealTimer\)/);
 });
-t('HUD, minimap, landscape and RUN are wired into the page; Rockstar artwork is NOT', () => {
+t('HUD, minimap, landscape and PlayStation touch controls are wired into the page; Rockstar artwork is NOT', () => {
   const html = read('index.html'), game = read('game.js');
-  for (const needle of ['id="gtvi-hud"', 'hud.css', 'id="run-btn"', 'id="hud-map"']) assert.ok(html.includes(needle), needle);
+  for (const needle of ['id="gtvi-hud"', 'hud.css', 'id="circle-btn"','id="dpad-up"','id="touchpad-btn"', 'id="hud-map"']) assert.ok(html.includes(needle), needle);
   assert.ok(!/rockstargames|loading-gallery/i.test(html + game), 'Rockstar artwork must not be loaded');
   assert.ok(game.indexOf('renderer.render(scene,camera)') < game.indexOf('hud.update('), 'HUD updates after the 3D render');
 });
