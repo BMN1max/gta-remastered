@@ -264,7 +264,7 @@ function dropChunkDetail(scene, chunk) {
 
 /* ---------- roads, sidewalks, street furniture ---------- */
 
-const ROAD = {
+export const ROAD = {
   // total asphalt width in metres, deck height, sidewalk strip each side
   minor: { w: 5, y: 0.10, walk: 0 },
   street: { w: 7, y: 0.16, walk: 3 },
@@ -338,9 +338,11 @@ function addStreetProps(THREE, scene, roads, grid, focus, caps) {
       lamps.push({ x: px, z: pz, yaw: Math.atan2(nz, -nx), d: Math.hypot(px - f[0], pz - f[1]) });
     }, 9);
   }
-  const place = (list, cap, geomBucket, material, shadow) => {
+  const obstacles = [];                                  // camera-collision circles: palm trunks and light poles (metres)
+  const place = (list, cap, geomBucket, material, shadow, r) => {
     list.sort((a, b) => a.d - b.d);
     const items = list.slice(0, cap);
+    obstacles.push(...items.map(it => ({ x: it.x, z: it.z, r })));
     if (!items.length) return 0;
     const mesh = new THREE.InstancedMesh(bucketToGeometry(THREE, geomBucket), material, items.length);
     const m = new THREE.Matrix4(), q = new THREE.Quaternion(), e = new THREE.Euler(), p = new THREE.Vector3(), s = new THREE.Vector3();
@@ -355,9 +357,9 @@ function addStreetProps(THREE, scene, roads, grid, focus, caps) {
     scene.add(mesh);
     return items.length;
   };
-  const palmCount = place(palms, caps.palms, G.buildPalmGeometry(), new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.85, side: THREE.DoubleSide }), true);
-  const lampCount = place(lamps, caps.lamps, G.buildStreetLightGeometry(), new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.5, metalness: 0.6 }), false);
-  return { palms: palmCount, lamps: lampCount };
+  const palmCount = place(palms, caps.palms, G.buildPalmGeometry(), new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.85, side: THREE.DoubleSide }), true, 0.4);
+  const lampCount = place(lamps, caps.lamps, G.buildStreetLightGeometry(), new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.5, metalness: 0.6 }), false, 0.2);
+  return { palms: palmCount, lamps: lampCount, obstacles };
 }
 
 /* ---------- optional debug labels (off by default: the HUD should stay clean) ---------- */
@@ -453,6 +455,7 @@ export async function createLeonidaWorld(THREE, scene, renderer = null, options 
   const spawn = nearestSpawn(THREE, roads.features || []);
   const props = addStreetProps(THREE, scene, roadList, grid, spawn.position,
     mobile ? { palms: 500, lamps: 300 } : { palms: 1400, lamps: 800 });
+  for (const o of props.obstacles) grid.addCircle(o.x, o.z, o.r * 0.9);      // trunks and poles are solid
 
   const regions = [
     ['VICE CITY', 503.9, 489.7], ['LEONIDA KEYS', 437, 700.4], ['GRASSRIVERS', 358.9, 619.5],
@@ -523,7 +526,8 @@ export async function createLeonidaWorld(THREE, scene, renderer = null, options 
       regions: regions.length
     },
     bounds: WORLD_LIMITS,
-    roads: roadList,                                   // [{kind, pts:[[x,z]...]}] in world metres, consumed by the HUD minimap
+    roads: roadList,
+    obstacles: props.obstacles,                        // [{x,z,r}] trunks and poles for camera collision                                   // [{kind, pts:[[x,z]...]}] in world metres, consumed by the HUD minimap
     collide: (x, z, r) => grid.resolve(x, z, r),
     raycast: (x0, z0, x1, z1) => grid.raycast(x0, z0, x1, z1),
     setTimeOfDay,

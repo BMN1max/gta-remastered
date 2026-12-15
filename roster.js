@@ -6,13 +6,13 @@ import { createMotor, stepMotor } from './movement.js';
 
 export const ROSTER = [
   {
-    id: 'eli', name: 'Eli Navarro', height: 1.82,
+    id: 'eli', name: 'Eli Navarro', height: 1.84,
     model: 'assets/characters/eli/marcus.glb',
     // Authored locomotion speeds (m/s) of the clips inside the GLB; used to scale playback and avoid foot sliding.
     clipSpeeds: { walk: 1.4, run: 3.9, sprint: 6.4 }
   },
   {
-    id: 'mara', name: 'Mara Quinn', height: 1.7,
+    id: 'mara', name: 'Mara Quinn', height: 1.72,
     model: 'assets/characters/mara/rosa.glb',
     clipSpeeds: { walk: 1.35, run: 3.7, sprint: 6.0 }
   }

@@ -109,11 +109,11 @@ export function waterTank(b, cx, y, cz, color = [.55, .5, .45]) {
 
 export function entrance(b, f, s, w, o) {
   const door = [.12, .17, .2], frameC = o.frame || [.82, .8, .76];
-  eBox(b, f, s, 0, 0, w, 2.6, .08, door);                       // dark glazed door leaf
-  eBox(b, f, s - w / 2 - .05, 0, 0, .1, 2.7, .14, frameC);        // frame jambs
-  eBox(b, f, s + w / 2 + .05, 0, 0, .1, 2.7, .14, frameC);
-  eBox(b, f, s, 0, 2.6, w + .2, .14, .14, frameC);                // lintel
-  eBox(b, f, s, .08, 0, .06, 2.6, .05, frameC);                   // centre mullion between leaves
+  eBox(b, f, s, 0, 0, w, 2.2, .08, door);                       // dark glazed door leaf
+  eBox(b, f, s - w / 2 - .05, 0, 0, .1, 2.3, .14, frameC);        // frame jambs
+  eBox(b, f, s + w / 2 + .05, 0, 0, .1, 2.3, .14, frameC);
+  eBox(b, f, s, 0, 2.2, w + .2, .14, .14, frameC);                // lintel
+  eBox(b, f, s, .08, 0, .06, 2.2, .05, frameC);                   // centre mullion between leaves
   if (o.canopy !== false) {
     eBox(b, f, s, 0, 3.0, w + 1.4, .18, o.canopyDepth || 1.9, o.canopyColor || [.86, .85, .8]);
     if (o.columns) for (const sd of [-1, 1]) eBox(b, f, s + sd * (w / 2 + .55), (o.canopyDepth || 1.9) - .35, 0, .28, 3.0, .28, o.columnColor || [.93, .92, .88]);

@@ -10,7 +10,7 @@ import {
 import * as A from './arch.js';
 export * from './geom.js';
 
-const STYLE = {
+export const STYLE = {
   glass: { floorH: 3.8, bayW: 3.0, cols: 4, rows: 4, sill: .3 },
   deco: { floorH: 3.4, bayW: 3.4, cols: 4, rows: 4, sill: .3 },
   resid: { floorH: 3.1, bayW: 3.4, cols: 4, rows: 4, sill: .28 },
@@ -351,7 +351,7 @@ export function buildStreetLightGeometry() {
 /* ---------- collision ---------- */
 
 export function createCollisionGrid(cell = 48) {
-  const cells = new Map(), polys = [];
+  const cells = new Map(), polys = [], circles = [], ccells = new Map();
   const key = (i, j) => i * 73856093 ^ j * 19349663;
   const list = (i, j) => { const k = key(i, j); let l = cells.get(k); if (!l) cells.set(k, l = []); return l; };
 
@@ -378,7 +378,21 @@ export function createCollisionGrid(cell = 48) {
     return ids;
   }
 
+  const circleCandidates = (x, z, r) => {
+    const ids = new Set();
+    for (let i = Math.floor((x - r) / cell); i <= Math.floor((x + r) / cell); i++)
+      for (let j = Math.floor((z - r) / cell); j <= Math.floor((z + r) / cell); j++) { const l = ccells.get(key(i, j)); if (l) for (const id of l) ids.add(id); }
+    return ids;
+  };
+
   return {
+    /* Solid round obstacle (tree trunk, light pole). Pushed out of by resolve(); ignored by raycast (camera uses rayCircles). */
+    addCircle(x, z, r) {
+      const id = circles.length; circles.push({ x, z, r });
+      for (let i = Math.floor((x - r) / cell); i <= Math.floor((x + r) / cell); i++)
+        for (let j = Math.floor((z - r) / cell); j <= Math.floor((z + r) / cell); j++) { const k = key(i, j); let l = ccells.get(k); if (!l) ccells.set(k, l = []); l.push(id); }
+      return id;
+    },
     add(pts) {
       let minX = 1e18, maxX = -1e18, minZ = 1e18, maxZ = -1e18;
       for (const p of pts) { minX = Math.min(minX, p[0]); maxX = Math.max(maxX, p[0]); minZ = Math.min(minZ, p[1]); maxZ = Math.max(maxZ, p[1]); }
@@ -436,6 +450,10 @@ export function createCollisionGrid(cell = 48) {
             if (k) { x = n.x + (x - n.x) * k; z = n.z + (z - n.z) * k; } else { x = n.x + n.nx * (r + 0.01); z = n.z + n.nz * (r + 0.01); }
             moved = hit = true;
           }
+        }
+        for (const id of circleCandidates(x, z, r + 1)) {
+          const c = circles[id], dx = x - c.x, dz = z - c.z, d = Math.hypot(dx, dz), min = c.r + r;
+          if (d < min) { const k = d > 1e-6 ? (min + 0.01) / d : 0; x = k ? c.x + dx * k : c.x + min + 0.01; z = k ? c.z + dz * k : c.z; moved = hit = true; }
         }
         if (!moved) break;
       }

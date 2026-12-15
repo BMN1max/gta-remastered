@@ -3,6 +3,7 @@
    the maths it uses (weights, stride scale) lives in movement.js and is tested. */
 import { locomotionWeights, remapWeights, strideScale } from './movement.js';
 import { STAND_IN_MODEL } from './roster.js';
+import { fitScale } from './character-scale.js';
 
 const CLIP_PATTERNS = {
   idle: /idle|stand/i, walk: /walk/i, run: /(^|[^a-z])(run|jog)/i, sprint: /sprint|fast.?run/i,
@@ -30,8 +31,15 @@ export function createCharacterView(THREE, GLTFLoader, def, library = null) {
   function attach(gltf, url) {
     const avatar = gltf.scene;
     avatar.traverse(n => { if (n.isMesh) { n.castShadow = true; n.receiveShadow = true; n.frustumCulled = true; } });
+    // One unit = one metre. Fit to the roster height, but REPORT (never hide) a scale that suggests wrong model units.
     const box = new THREE.Box3().setFromObject(avatar), h = box.max.y - box.min.y;
-    if (h > 0.1) avatar.scale.setScalar(def.height / h);            // normalise to the character's real height
+    const fit = fitScale(h, def.height);
+    avatar.scale.setScalar(fit.scale);
+    avatar.updateMatrixWorld(true);
+    const grounded = new THREE.Box3().setFromObject(avatar);
+    avatar.position.y -= grounded.min.y;                              // soles exactly on the ground
+    view.scaleReport = { modelHeight: +h.toFixed(3), targetHeight: def.height, scale: +fit.scale.toFixed(3), ok: fit.ok, groundOffset: +(-grounded.min.y).toFixed(3) };
+    if (fit.warning) console.warn(`[characters] ${def.id}: ${fit.warning}`);
     const rest = library ? snapshotRest(avatar) : null;
     view.root.add(avatar);
     view.mixer = new THREE.AnimationMixer(avatar);

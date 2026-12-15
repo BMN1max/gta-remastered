@@ -18,31 +18,19 @@
 <div id="hud-vehicle" hidden><div class="hud-speed-block"><span id="hud-speed">000</span><span class="hud-speed-unit">MPH</span></div><div class="hud-gear-block" id="hud-gear">P</div></div></div>
 <div class="hud-center-hint" id="hud-hint"></div>
 </div>
-<div class="controls gta-mobile-pad mode-foot" id="controls" aria-label="PlayStation-style mobile game controls">
+<div id="cam-panel" hidden role="dialog" aria-label="Camera settings">
+<div class="cam-row cam-modes"><button data-dist="close">CLOSE</button><button data-dist="standard">STANDARD</button><button data-dist="wide">WIDE</button></div>
+<label class="cam-row">HEIGHT<input id="cam-height" type="range" min="-0.4" max="0.8" step="0.05"></label>
+<label class="cam-row">SHAKE<input id="cam-shake" type="range" min="0" max="1" step="0.1"></label>
+<div class="cam-row"><button id="cam-shoulder">SHOULDER: RIGHT</button><button id="cam-close">DONE</button></div>
+</div>
+<div class="controls gta-mobile-pad mode-foot" id="controls" aria-label="PlayStation-style mobile controls">
  <div class="controller-shoulders left-shoulders"><button id="l2-btn" class="action-btn shoulder trigger" aria-label="L2 brake or reverse">L2</button><button id="l1-btn" class="action-btn shoulder" aria-label="L1 handbrake">L1</button></div>
  <div class="controller-shoulders right-shoulders"><button id="r2-btn" class="action-btn shoulder trigger" aria-label="R2 accelerate">R2</button><button id="r1-btn" class="action-btn shoulder" aria-label="R1 handbrake">R1</button></div>
- <div class="dpad" aria-label="Directional pad"><button id="dpad-up" class="action-btn dpad-key" aria-label="Move forward">▲</button><button id="dpad-left" class="action-btn dpad-key" aria-label="Move left">◀</button><button id="dpad-right" class="action-btn dpad-key" aria-label="Move right">▶</button><button id="dpad-down" class="action-btn dpad-key" aria-label="Move backward">▼</button></div>
- <div class="joystick" id="joystick" aria-label="Movement and steering joystick"><div class="stick" id="stick"></div></div>
+ <div class="dpad" aria-label="Directional pad"><button id="dpad-up" class="action-btn dpad-key" aria-label="Up">▲</button><button id="dpad-left" class="action-btn dpad-key" aria-label="Left">◀</button><button id="dpad-right" class="action-btn dpad-key" aria-label="Right">▶</button><button id="dpad-down" class="action-btn dpad-key" aria-label="Down">▼</button></div>
+ <div class="joystick" id="joystick" aria-label="Analog movement and steering"><div class="stick" id="stick"></div></div>
  <div class="face-pad" aria-label="PlayStation action buttons"><button id="square-btn" class="action-btn face face-square" aria-label="Square: switch character">□</button><button id="triangle-btn" class="action-btn face face-triangle" aria-label="Triangle: enter or exit vehicle">△</button><button id="cross-btn" class="action-btn face face-cross" aria-label="Cross: jump or accelerate">×</button><button id="circle-btn" class="action-btn face face-circle" aria-label="Circle: sprint or brake">○</button></div>
- <button id="touchpad-btn" class="action-btn touchpad-btn" aria-label="Touchpad: show or hide map"></button><button id="menu-btn" class="action-btn menu-btn" aria-label="Options menu">☰</button><button id="camera-btn" class="action-btn camera-btn" aria-label="Change camera view">CAM</button>
-</div><button id="settings-open" class="settings-open" aria-label="Open game settings">⚙</button>
-<button id="layout-done" class="layout-done" hidden>DONE EDITING</button>
-<section id="settings-panel" class="settings-panel" aria-label="Game settings" hidden>
- <header class="settings-header"><div><small>GTA REMASTERED</small><h2>SETTINGS</h2></div><button id="settings-close" aria-label="Close settings">✕</button></header>
- <nav class="settings-tabs" aria-label="Settings categories"><button class="settings-tab active" data-tab="controls">CONTROLS</button><button class="settings-tab" data-tab="gameplay">GAMEPLAY</button><button class="settings-tab" data-tab="display">DISPLAY</button><button class="settings-tab" data-tab="accessibility">ACCESSIBILITY</button><button class="settings-tab" data-tab="hud">HUD</button><button class="settings-tab" data-tab="mobile">MOBILE</button></nav>
- <div class="settings-content" data-panel="controls"><h3>TOUCH CONTROLS</h3>
-  <label class="setting-row"><span>Camera sensitivity <output id="camera-sensitivity-value">100%</output></span><input id="camera-sensitivity" type="range" min="40" max="180" value="100"></label>
-  <label class="setting-row"><span>Control size <output id="control-size-value">100%</output></span><input id="control-size" type="range" min="75" max="140" value="100"></label>
-  <label class="setting-row"><span>Control opacity <output id="control-opacity-value">85%</output></span><input id="control-opacity" type="range" min="35" max="100" value="85"></label>
-  <label class="setting-toggle"><span>Left-handed layout</span><input id="left-handed" type="checkbox"></label><label class="setting-toggle"><span>Show touch controls</span><input id="show-controls" type="checkbox" checked></label>
-  <div class="settings-actions"><button id="edit-layout">EDIT BUTTON POSITIONS</button><button id="reset-layout">RESET LAYOUT</button></div><p id="layout-hint">Tap Edit, then drag controls to reposition them.</p></div>
- <div class="settings-content" data-panel="gameplay" hidden><h3>GAMEPLAY</h3><label class="setting-toggle"><span>Camera auto-align</span><input id="camera-follow" type="checkbox" checked></label><p class="settings-note">Additional gameplay settings will appear as their systems are implemented.</p></div>
- <div class="settings-content" data-panel="display" hidden><h3>DISPLAY & GRAPHICS</h3><label class="setting-row"><span>Rendering quality</span><select id="graphics-quality"><option value="performance">Performance</option><option value="balanced" selected>Balanced</option><option value="quality">Quality</option></select></label><label class="setting-toggle"><span>Show minimap</span><input id="show-minimap" type="checkbox" checked></label></div>
- <div class="settings-content" data-panel="accessibility" hidden><h3>ACCESSIBILITY</h3><label class="setting-toggle"><span>Large interface text</span><input id="large-text" type="checkbox"></label><label class="setting-toggle"><span>High-contrast interface</span><input id="high-contrast" type="checkbox"></label><label class="setting-row"><span>HUD color filter</span><select id="color-assist"><option value="off">Off</option><option value="protanopia">Protanopia</option><option value="deuteranopia">Deuteranopia</option><option value="tritanopia">Tritanopia</option></select></label><label class="setting-toggle"><span>Invert look vertical axis</span><input id="invert-look-y" type="checkbox"></label></div>
- <div class="settings-content" data-panel="hud" hidden><h3>HUD & INTERFACE</h3><label class="setting-toggle"><span>Show game HUD</span><input id="show-hud" type="checkbox" checked></label><label class="setting-toggle"><span>Show minimap</span><input id="show-minimap-hud" type="checkbox" checked></label><label class="setting-row"><span>HUD opacity <output id="hud-opacity-value">100%</output></span><input id="hud-opacity" type="range" min="35" max="100" value="100"></label></div>
- <div class="settings-content" data-panel="mobile" hidden><h3>MOBILE EXPERIENCE</h3><label class="setting-toggle"><span>Use touch controls</span><input id="mobile-controls" type="checkbox" checked></label><p class="settings-note">Touch controls are designed for phone screens. Device orientation remains controlled by the browser.</p></div>
- <footer class="settings-footer"><span id="settings-status">Settings save automatically on this device.</span><button id="settings-done">DONE</button></footer>
-</section>
-
+ <button id="touchpad-btn" class="action-btn touchpad-btn" aria-label="Touchpad: toggle map"></button><button id="menu-btn" class="action-btn menu-btn" aria-label="Options menu">☰</button><button id="cam-btn" class="action-btn camera-btn cam-pill" aria-label="Camera distance">CAM · STANDARD</button>
+</div>
 <div class="loading" id="loading"><div class="loader"></div><b>LOADING GTA REMASTERED</b><small>Loading the Leonida world…</small></div><div class="error" id="error" hidden></div>
 </main><script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js"}}</script><script type="module" src="/game.js"></script></body></html>
