@@ -7,5 +7,12 @@
   "orientation": "landscape",
   "background_color": "#07131e",
   "theme_color": "#07131e",
-  "icons": []
+  "icons": [
+    {
+      "src": "/assets/bmn-drive-icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any"
+    }
+  ]
 }
