@@ -95,7 +95,7 @@ export function createHud(root) {
     if (driving) {
       const mph = Math.round(Math.abs(state.speed || 0) * 2.23694);
       speed.textContent = String(mph).padStart(3,"0");
-      gear.textContent = state.speed < -0.5 ? "R" : mph < 2 ? "P" : mph < 18 ? "1" : mph < 38 ? "2" : mph < 62 ? "3" : "4";
+      gear.textContent = state.gear || (state.speed < -0.5 ? "R" : mph < 2 ? "P" : mph < 18 ? "1" : mph < 38 ? "2" : mph < 62 ? "3" : "4");
     }
     hint.textContent = state.driving ? "E  EXIT VEHICLE" : state.nearVehicle ? "E  ENTER VEHICLE" : "WASD / JOYSTICK  MOVE     DRAG  LOOK";
     area.textContent = state.area || "LEONIDA";
