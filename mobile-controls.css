@@ -27,3 +27,15 @@
 #controls.gta-mobile-pad.mode-drive .shoulder{border-radius:11px;background:linear-gradient(145deg,rgba(247,202,155,.34),rgba(63,34,22,.62))}
 #controls.gta-mobile-pad.mode-drive .face-pad .face{background:linear-gradient(145deg,rgba(236,190,138,.28),rgba(46,32,24,.62))}
 #controls.gta-mobile-pad.mode-foot .face-pad .face{background:linear-gradient(145deg,rgba(170,216,247,.28),rgba(13,29,44,.58))}
+
+/* BMN Drive transmission selector and driving controls. */
+#controls.gta-mobile-pad .gear-selector{position:absolute;left:50%;top:max(58px,calc(env(safe-area-inset-top) + 54px));transform:translateX(-50%);display:flex;gap:5px;pointer-events:auto;padding:4px;border:1px solid #ffffff55;border-radius:12px;background:#07131eb8;backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px)}
+#controls.gta-mobile-pad .gear-selector button{width:34px;height:32px;border:1px solid #ffffff55;border-radius:8px;color:#fff;background:#ffffff12;font:800 12px system-ui;touch-action:manipulation}
+#controls.gta-mobile-pad .gear-selector button[aria-pressed="true"]{background:#d9a45b;color:#17130e;border-color:#ffe0a8}
+#controls.gta-mobile-pad.mode-foot .gear-selector{opacity:0;pointer-events:none}
+#controls.gta-mobile-pad.mode-drive .dpad{opacity:.16;pointer-events:none}
+#controls.gta-mobile-pad.mode-drive .face-pad{opacity:.72}
+#controls.gta-mobile-pad.mode-drive .joystick::after{content:"STEER";position:absolute;bottom:-17px;color:#fff;font:800 8px system-ui;letter-spacing:1px;text-shadow:0 1px 4px #000}
+#controls.gta-mobile-pad.mode-drive .left-shoulders #l2-btn{font-size:8px;background:linear-gradient(145deg,#a94b42aa,#351b20dd)}
+#controls.gta-mobile-pad.mode-drive .right-shoulders #r2-btn{font-size:9px;background:linear-gradient(145deg,#5d9b71aa,#163b2add)}
+@media(max-height:500px){#controls.gta-mobile-pad .gear-selector{top:max(42px,calc(env(safe-area-inset-top) + 38px))}}

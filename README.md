@@ -1,64 +1,41 @@
-# GTA Remastered — 3D Leonida Prototype
+# BMN Drive — Realistic Open-World Driving Simulator
 
-An original browser-based 3D third-person open-world prototype built with Three.js and WebGL. The playable world is now generated from real GTA VI / Leonida community map geometry rather than a made-up street grid.
+**BMN Drive** is a mobile-first, browser-based open-world driving simulator built with Three.js and WebGL. The project is evolving from its original third-person prototype into a dedicated vehicle and environment simulation.
 
-## Real map foundation
+## World foundation
+- Uses the existing mapped coastal-city and Leonida road/building geometry as the starting environment.
+- Preserves the source road and building-footprint data and its attribution.
+- Procedural buildings, roads, vegetation, ocean, sky and time-of-day lighting are retained as the current world foundation.
+- The existing city will be upgraded incrementally; a replacement map is not assumed until the current data and streaming architecture have been evaluated.
 
-- Coastline and land polygons from the Open GTA 6 Map dataset.
-- 6,337 road centerlines, rendered as drivable 3D road surfaces.
-- 2,634 building footprints extruded into 3D structures.
-- 862 mapped park, urban, paved, beach and shallow-water surface polygons.
-- 1,021 named places available in the source place dataset.
-- Region labels for Vice City, Leonida Keys, Grassrivers, Port Gellhorn, Ambrosia and Mount Kalaga.
-- Player and starter car spawn near the mapped Vice City street network.
-- The original road and building coordinates are preserved when projected into the 3D world; building heights are procedural, not Rockstar-authored.
+## Driving foundation
+- A vehicle-dynamics module now provides frame-rate-independent acceleration, service braking, reverse, neutral and park selection.
+- Speed-sensitive steering uses a bicycle-model approximation with a defined wheelbase and steering angle.
+- Automatic forward gear indication and an engine-RPM estimate feed the vehicle HUD.
+- Existing enter/exit vehicle and third-person camera systems remain in place.
+- Mobile controls expose steering, accelerator, brake and a P/R/N/D selector.
 
-## Gameplay
-
-- Perspective third-person camera following the walking character or active vehicle.
-- Full mouse-look on desktop (click the world to capture the pointer; Escape releases it).
-- Touch-drag camera look on mobile, plus a virtual movement joystick.
-- Walkable third-person character with simple limb animation and jump.
-- Drivable starter car with acceleration, braking/reverse, steering, rolling wheels, enter/exit interaction.
-- Three.js physically based materials, directional lighting, fog and tone mapping.
+This is an initial simulation foundation, not a finished professional vehicle simulator. Tyre-force curves, suspension geometry, drivetrain torque maps, ABS/traction control, deformable damage, detailed interiors, vehicle lighting, traffic and pedestrians remain future development stages.
 
 ## Controls
+- **Mobile:** left virtual joystick to steer while driving or move while on foot; GAS and BRAKE shoulder controls; P/R/N/D selector; vehicle interaction button; drag the world to look around.
+- **Desktop:** WASD / arrow keys; W accelerates, S brakes; A/D steer; G toggles Drive/Reverse; P selects Park; E enters or exits the nearby car; N cycles time of day.
+- The gear selector prevents an immediate direction reversal: the car must brake down before it can accelerate in the opposite direction.
 
-- Desktop: WASD / arrow keys to move; E to enter/exit the nearby car; click the scene for mouse-look; Escape releases pointer lock.
-- Mobile: left joystick to move; drag the scene to rotate the camera; DRIVE / EXIT CAR button to enter or leave the nearby car.
-- JUMP works while walking.
+## Atmosphere and graphics
+The current world already includes a procedural sky with cloud layers, a sun path, warm sunrise/sunset transitions, fog, environment reflections, ocean normal animation, shadowing and tone mapping. Rain, wet-road shaders, puddles, storm lighting, volumetric effects and richer night lighting are planned additions, not yet claimed as implemented.
 
-## Map data, attribution and limitations
+## Runtime
+The project is an installable web app/PWA. Three.js is loaded from jsDelivr. The world map data is fetched from its pinned upstream source and cached by the service worker after first use. First launch requires an internet connection. Test on current iPhone Safari and desktop browsers.
 
-This is an unofficial fan-made project, not affiliated with Rockstar Games or Take-Two Interactive. It does not contain Rockstar's proprietary 3D assets or game engine. The map layout is based on the Open GTA 6 Map project and its published community geometry. The data is attributed to **Open GTA 6 Map contributors; GTADB.ORG and all contributors**, under **Creative Commons Attribution 4.0 International (CC BY 4.0)**.
+## Credits and map attribution
+This is an independent fan-made project and is not affiliated with Rockstar Games or Take-Two Interactive. It does not contain Rockstar proprietary game assets. Existing community map geometry attribution is retained: **Open GTA 6 Map contributors; GTADB.ORG and all contributors**, under **Creative Commons Attribution 4.0 International (CC BY 4.0)**.
 
 Sources:
 - https://github.com/fbritoferreira/gta6
 - https://github.com/rolux/gtadb.org
 - https://creativecommons.org/licenses/by/4.0/
 
-The current build uses authentic mapped coastline, road, surface and building-footprint geometry. Terrain elevations, building heights, facades, interiors, traffic, pedestrians, vegetation density, collisions, missions and many world details still need to be developed. It is a real-map foundation, not a finished GTA VI-scale production.
-
-## Runtime
-
-The Three.js module is loaded from jsDelivr. The map JSON is loaded from the pinned Open GTA 6 Map GitHub revision and cached by the service worker after the first successful download. First launch requires an internet connection. Serve the repository root over HTTPS and test on desktop and iPhone Safari.
-
-## Phase 1 world rebuild (this branch)
-
-Implemented (see `AUDIT.md` for the reasoning):
-- `city-gen.js` — dependency-free generator: footprint → textured facade walls, podium/tower/crown setbacks for tall buildings, shopfront ground floors, parapets, rooftop equipment, hip roofs for small houses; four district styles (glass, Art Deco, residential, industrial). Also road ribbons, instanced palm/street-light geometry and a spatial-hash building collision grid.
-- `textures.js` — original procedural textures (facades, shopfronts, lane-marked asphalt per road class, pavement, grass/sand/concrete, water ripples). No third-party images.
-- `atmosphere.js` — shader sky with clouds and a baked environment map so glass, paint and water reflect the sky.
-- `leonida-world.js` — uses the above; roads widened to realistic metre widths with sidewalks, ocean with scrolling normals, sun shadow frustum that follows the player, region labels off by default.
-- `game.js` — player and car now collide with building footprints.
-
-Tests: `npm test` (geometry winding, indices, collision, generation speed, end-to-end world build with a stub renderer).
-**Not yet verified:** real WebGL rendering, framerate on phones, appearance against the real Open GTA 6 dataset. Test in a browser before merging.
-
-## Phase 2A (architecture & paintwork)
-See `PHASE2A.md` for the file list, feature summary, tests and limitations. Press **N** in game to cycle time of day.
-
-## Phase 2B (characters, switching, movement, camera)
-See `AUDIT.md`, `ASSETS.md` and `assets/characters/README.md`.
-Controls — desktop: WASD move, Shift sprint, Space jump, mouse look (click to capture), E enter/exit vehicle, **Tab / Q / 1 / 2 switch protagonist**, N time of day.
-Mobile: joystick (edge = sprint), drag to look, JUMP, DRIVE/EXIT, SWITCH.
+## Development
+- `npm test` runs the automated project checks.
+- Validate actual WebGL appearance, controls and frame pacing on physical mobile devices before calling a release production-ready.
