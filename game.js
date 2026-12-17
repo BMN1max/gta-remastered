@@ -144,8 +144,8 @@ function setupInput(){
   if(k==='1')switchCharacter('eli');if(k==='2')switchCharacter('mara');
   if(k===' '){e.preventDefault();queueJump();}
   if(k==='v')cycleCameraDistance();
-  if(k==='g')selectedGear=selectedGear==='D'?'R':'D';
-  if(k==='p')selectedGear='P';
+  if(k==='g'){selectedGear=selectedGear==='D'?'R':'D';updateButtons();}
+  if(k==='p'){selectedGear='P';updateButtons();}
   if(k==='c')toggleCamPanel();
   if(k==='n'&&world){const H=[11,17.5,19.5,22,5.8];timeIdx=(timeIdx+1)%H.length;world.setTimeOfDay(H[timeIdx]);}
  });
