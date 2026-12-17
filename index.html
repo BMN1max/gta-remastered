@@ -2,8 +2,8 @@
 <html lang="en">
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
-<meta name="theme-color" content="#101820"><meta name="description" content="GTA Remastered — a 3D third-person open-world prototype built on Leonida map geometry.">
-<link rel="manifest" href="/manifest.webmanifest"><link rel="stylesheet" href="/style.css"><link rel="stylesheet" href="/hud.css"><link rel="stylesheet" href="/mobile-controls.css"><title>GTA REMASTERED — LEONIDA</title>
+<meta name="theme-color" content="#101820"><meta name="description" content="A mobile-first realistic open-world car driving simulator with a mapped coastal city, vehicle handling and atmospheric lighting.">
+<link rel="manifest" href="/manifest.webmanifest"><link rel="stylesheet" href="/style.css"><link rel="stylesheet" href="/hud.css"><link rel="stylesheet" href="/mobile-controls.css"><title>BMN DRIVE — OPEN-WORLD DRIVING SIMULATOR</title>
 </head>
 <body>
 <main id="game-shell">
@@ -24,13 +24,14 @@
 <label class="cam-row">SHAKE<input id="cam-shake" type="range" min="0" max="1" step="0.1"></label>
 <div class="cam-row"><button id="cam-shoulder">SHOULDER: RIGHT</button><button id="cam-close">DONE</button></div>
 </div>
-<div class="controls gta-mobile-pad mode-foot" id="controls" aria-label="PlayStation-style mobile controls">
+<div class="controls gta-mobile-pad mode-foot" id="controls" aria-label="Mobile driving controls">
  <div class="controller-shoulders left-shoulders"><button id="l2-btn" class="action-btn shoulder trigger" aria-label="L2 brake or reverse">L2</button><button id="l1-btn" class="action-btn shoulder" aria-label="L1 handbrake">L1</button></div>
  <div class="controller-shoulders right-shoulders"><button id="r2-btn" class="action-btn shoulder trigger" aria-label="R2 accelerate">R2</button><button id="r1-btn" class="action-btn shoulder" aria-label="R1 handbrake">R1</button></div>
  <div class="dpad" aria-label="Directional pad"><button id="dpad-up" class="action-btn dpad-key" aria-label="Up">▲</button><button id="dpad-left" class="action-btn dpad-key" aria-label="Left">◀</button><button id="dpad-right" class="action-btn dpad-key" aria-label="Right">▶</button><button id="dpad-down" class="action-btn dpad-key" aria-label="Down">▼</button></div>
  <div class="joystick" id="joystick" aria-label="Analog movement and steering"><div class="stick" id="stick"></div></div>
- <div class="face-pad" aria-label="PlayStation action buttons"><button id="square-btn" class="action-btn face face-square" aria-label="Square: switch character">□</button><button id="triangle-btn" class="action-btn face face-triangle" aria-label="Triangle: enter or exit vehicle">△</button><button id="cross-btn" class="action-btn face face-cross" aria-label="Cross: jump or accelerate">×</button><button id="circle-btn" class="action-btn face face-circle" aria-label="Circle: sprint or brake">○</button></div>
+ <div class="gear-selector" aria-label="Transmission selector"><button id="gear-p" aria-pressed="false">P</button><button id="gear-r" aria-pressed="false">R</button><button id="gear-n" aria-pressed="false">N</button><button id="gear-d" aria-pressed="true">D</button></div>
+ <div class="face-pad" aria-label="On-foot and vehicle interaction buttons"><button id="square-btn" class="action-btn face face-square" aria-label="Square: switch character">□</button><button id="triangle-btn" class="action-btn face face-triangle" aria-label="Triangle: enter or exit vehicle">△</button><button id="cross-btn" class="action-btn face face-cross" aria-label="Cross: jump or accelerate">×</button><button id="circle-btn" class="action-btn face face-circle" aria-label="Circle: sprint or brake">○</button></div>
  <button id="touchpad-btn" class="action-btn touchpad-btn" aria-label="Touchpad: toggle map"></button><button id="menu-btn" class="action-btn menu-btn" aria-label="Options menu">☰</button><button id="cam-btn" class="action-btn camera-btn cam-pill" aria-label="Camera distance">CAM · STANDARD</button>
 </div>
-<div class="loading" id="loading"><div class="loader"></div><b>LOADING GTA REMASTERED</b><small>Loading the Leonida world…</small></div><div class="error" id="error" hidden></div>
+<div class="loading" id="loading"><div class="loader"></div><b>LOADING BMN DRIVE</b><small>Preparing the driving world…</small></div><div class="error" id="error" hidden></div>
 </main><script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js"}}</script><script type="module" src="/game.js"></script></body></html>
