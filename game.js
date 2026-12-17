@@ -13,14 +13,16 @@ import { createAnimationLibrary } from './anim-library.js';
 import { createHud } from './hud.js';
 import { SEDAN_PARTS, SEDAN_SIDE_PARTS, WHEEL } from './vehicle-spec.js';
 import { requestLandscapeMode } from './orientation.js';
+import { createVehicleState, stepVehicle } from './vehicle-dynamics.js';
 
-const BUILD='2026-12-15 claude-stage1+playstation-controls-v7';   // visible in the console and as window.__gta.build
+const BUILD='2026-12-17 realistic-driving-foundation-v1';   // visible in the console and as window.__gta.build
 const $=s=>document.querySelector(s);
 const canvas=$('#game-canvas'),loading=$('#loading'),errorBox=$('#error');
 let renderer,scene,camera;
 let camSettings=loadSettings(null,false),timeIdx=0,world,car,chars,views={},rig=createRig(),vehicles=[],hud=null,hudFailed=false,stamina=100,landscapeAsked=false;
 let moveX=0,moveY=0,sprintHeld=false,mouseDown=false,lastTouch=null,carSpeed=0,carSteer=0,lastFrame=0;
 let mobileAccelerate=false,mobileBrake=false,mobileHandbrake=false;
+let vehicleDynamics=createVehicleState(),selectedGear='D';
 const dpadHeld=new Set();
 let cameraYaw=0,cameraPitch=.18,lookInput=0;
 const keys=new Set();
@@ -110,7 +112,7 @@ function hudState(){
  const a=chars.active,driving=a.mode==='driving',v0=vehicles[0];
  const fx=Math.sin(cameraYaw),fz=Math.cos(cameraYaw),bearing=(Math.atan2(fx,-fz)+Math.PI*2)%(Math.PI*2);
  const hr=world.hour??11,hh=Math.floor(hr),mm=Math.floor((hr-hh)*60);
- return{health:100,stamina,wanted:0,driving,speed:carSpeed,
+ return{health:100,stamina,wanted:0,driving,speed:carSpeed,gear:vehicleDynamics.gear,rpm:vehicleDynamics.rpm,
   nearVehicle:!driving&&!v0.driver&&Math.hypot(v0.x-a.motor.x,v0.z-a.motor.z)<5,
   area:'LEONIDA',time:String(hh).padStart(2,'0')+':'+String(mm).padStart(2,'0'),heading:COMPASS[Math.round(bearing/(Math.PI/4))%8],
   player:{x:a.motor.x,z:a.motor.z},yaw:Math.PI-(driving?car.rotation.y:a.motor.yaw),world};
@@ -133,6 +135,7 @@ function setupInput(){
  for(const [id,release] of [['square-btn',()=>{if(chars?.active.mode==='driving')mobileHandbrake=false;}],['cross-btn',()=>{mobileAccelerate=false;}],['circle-btn',()=>{sprintHeld=false;mobileBrake=false;}]]){const el=$('#'+id);el?.addEventListener('pointerup',release);el?.addEventListener('pointercancel',release);el?.addEventListener('lostpointercapture',release);}
  tap('touchpad-btn',()=>{const map=$('.hud-map-wrap');if(map)map.hidden=!map.hidden;});
  tap('menu-btn',toggleCamPanel);
+ for(const gear of ['D','R','N','P'])$('#gear-'+gear.toLowerCase())?.addEventListener('pointerdown',e=>{e.preventDefault();selectedGear=gear;updateButtons();});
 
  addEventListener('keydown',e=>{
   const k=e.key.toLowerCase();keys.add(k);
@@ -141,6 +144,8 @@ function setupInput(){
   if(k==='1')switchCharacter('eli');if(k==='2')switchCharacter('mara');
   if(k===' '){e.preventDefault();queueJump();}
   if(k==='v')cycleCameraDistance();
+  if(k==='g')selectedGear=selectedGear==='D'?'R':'D';
+  if(k==='p')selectedGear='P';
   if(k==='c')toggleCamPanel();
   if(k==='n'&&world){const H=[11,17.5,19.5,22,5.8];timeIdx=(timeIdx+1)%H.length;world.setTimeOfDay(H[timeIdx]);}
  });
@@ -166,7 +171,7 @@ function switchCharacter(id){
 function syncVisibility(){for(const c of chars.chars){const vw=views[c.id];if(vw)vw.root.visible=c.mode==='foot';}}
 function toggleVehicle(){
  if(!chars)return;
- if(chars.active.mode==='foot'){syncVehicleRecord();if(chars.enter(vehicles,5))carSpeed=0;}
+ if(chars.active.mode==='foot'){syncVehicleRecord();if(chars.enter(vehicles,5)){carSpeed=0;vehicleDynamics=createVehicleState();selectedGear='D';}}
  else chars.exit(vehicles);
  syncVisibility();updateButtons();
 }
@@ -180,15 +185,17 @@ function updateButtons(){
  $('#square-btn').setAttribute('aria-label',driving?'Square: handbrake':'Square: switch character');
  $('#cross-btn').setAttribute('aria-label',driving?'Cross: accelerate':'Cross: jump');
  $('#circle-btn').setAttribute('aria-label',driving?'Circle: brake':'Circle: sprint');
+ $('#l2-btn').textContent=driving?'BRAKE':'L2';$('#r2-btn').textContent=driving?'GAS':'R2';
+ for(const gear of ['D','R','N','P'])$('#gear-'+gear.toLowerCase())?.setAttribute('aria-pressed',String(selectedGear===gear));
 }
 function syncVehicleRecord(){const r=vehicles[0];r.x=car.position.x;r.z=car.position.z;r.yaw=car.rotation.y;}
-function driveCar(throttle,steer,dt){
- carSpeed=clamp(carSpeed+throttle*17*dt,-12,34);carSpeed*=Math.pow(.985,dt*60);
- carSteer=THREE.MathUtils.damp(carSteer,clamp(steer,-1,1),7,dt);
- car.rotation.y+=carSteer*carSpeed*.018*dt;
+function driveCar(accelerator,brake,steer,dt){
+ vehicleDynamics=stepVehicle(vehicleDynamics,{accelerator,brake,steer,handbrake:mobileHandbrake,gear:selectedGear,dt});
+ carSpeed=vehicleDynamics.speed;carSteer=vehicleDynamics.steer;
+ car.rotation.y+=vehicleDynamics.yawDelta;
  const dir=forwardVector(car.rotation.y);car.position.addScaledVector(dir,carSpeed*dt);
  // Two-circle body collision against building footprints (front and rear axle).
- for(const off of [1.35,-1.35]){const cx=car.position.x+dir.x*off,cz=car.position.z+dir.z*off,c=world.collide(cx,cz,1.1);if(c.hit){car.position.x+=c.x-cx;car.position.z+=c.z-cz;carSpeed*=.55;}}
+ for(const off of [1.35,-1.35]){const cx=car.position.x+dir.x*off,cz=car.position.z+dir.z*off,c=world.collide(cx,cz,1.1);if(c.hit){car.position.x+=c.x-cx;car.position.z+=c.z-cz;carSpeed*=.55;vehicleDynamics.speed=carSpeed;}}
  car.position.x=clamp(car.position.x,worldBounds.minX,worldBounds.maxX);car.position.z=clamp(car.position.z,worldBounds.minZ,worldBounds.maxZ);
  car.userData.wheels.forEach(w=>{if(w.front)w.pivot.rotation.y=-carSteer*.42;w.pivot.rotation.x-=carSpeed*dt/WHEEL.radius;});
 }
@@ -196,10 +203,11 @@ function update(dt){
  const active=chars.active,driving=active.mode==='driving';
  lookInput=Math.max(0,lookInput-dt);
  if(driving){
-  const throttle=(keys.has('w')||keys.has('arrowup')||dpadHeld.has('up')?-1:0)+(keys.has('s')||keys.has('arrowdown')||dpadHeld.has('down')?1:0)-moveY+(mobileAccelerate?-1:0)+(mobileBrake?1:0);
+  const accelerator=(keys.has('w')||keys.has('arrowup')||dpadHeld.has('up')||mobileAccelerate)?1:0;
+  const brake=(keys.has('s')||keys.has('arrowdown')||dpadHeld.has('down')||mobileBrake)?1:0;
   const steer=(keys.has('a')||keys.has('arrowleft')||dpadHeld.has('left')?-1:0)+(keys.has('d')||keys.has('arrowright')||dpadHeld.has('right')?1:0)+moveX;
-  driveCar(throttle,steer,dt);if(mobileHandbrake)carSpeed*=Math.pow(.72,dt*60);
- }else if(vehicles[0].driver){driveCar(0,0,dt);carSpeed*=Math.pow(.9,dt*60);}   // a parked driver's car rolls to a stop
+  driveCar(accelerator,brake,steer,dt);
+ }else if(vehicles[0].driver){driveCar(0,0,0,dt);   // a parked driver's car rolls to a stop
  syncVehicleRecord();
  if(driving){active.motor.x=car.position.x;active.motor.z=car.position.z;}
  else{
