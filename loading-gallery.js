@@ -22,6 +22,7 @@
   atlas.decoding = 'async';
   atlas.src = '/assets/loading-cars.webp';
   atlas.onload = () => stage.classList.add('art-ready');
+  atlas.onerror = () => { stage.style.backgroundImage = "url('/assets/loading-fallback.svg')"; };
 
   function show(next) {
     index = (next + cars.length) % cars.length;
