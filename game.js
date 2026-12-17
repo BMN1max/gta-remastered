@@ -207,7 +207,7 @@ function update(dt){
   const brake=(keys.has('s')||keys.has('arrowdown')||dpadHeld.has('down')||mobileBrake)?1:0;
   const steer=(keys.has('a')||keys.has('arrowleft')||dpadHeld.has('left')?-1:0)+(keys.has('d')||keys.has('arrowright')||dpadHeld.has('right')?1:0)+moveX;
   driveCar(accelerator,brake,steer,dt);
- }else if(vehicles[0].driver){driveCar(0,0,0,dt);   // a parked driver's car rolls to a stop
+ }else if(vehicles[0].driver){driveCar(0,0,0,dt);}   // a parked driver's car rolls to a stop
  syncVehicleRecord();
  if(driving){active.motor.x=car.position.x;active.motor.z=car.position.z;}
  else{
