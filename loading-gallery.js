@@ -4,6 +4,7 @@
   const stage = document.getElementById('loading-car-stage');
   const name = document.getElementById('loading-car-name');
   const count = document.getElementById('loading-car-count');
+  const tagline = document.getElementById('loading-car-tagline');
   if (!root || !stage) return;
 
   const cars = [
@@ -30,6 +31,7 @@
     stage.setAttribute('aria-label', cars[index].name + ' cinematic vehicle artwork');
     if (name) name.textContent = cars[index].name;
     if (count) count.textContent = String(index + 1).padStart(2, '0') + ' / 06';
+    if (tagline) tagline.textContent = cars[index].line;
   }
   show(0);
 
