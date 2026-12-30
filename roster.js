@@ -24,7 +24,7 @@ export const STAND_IN_MODEL = 'https://tevy.dev/models/casual-walker/v1/lod0.glb
 
 const rightOf = yaw => [Math.cos(yaw), -Math.sin(yaw)];
 
-export function createCharacterManager(roster, spawn, collide) {
+export function createCharacterManager(roster, spawn, collide, ground = null) {
   const offsets = [[0, 0], [2.6, -1.4]];
   const chars = roster.map((r, i) => {
     let x = spawn.x + (offsets[i]?.[0] || i * 2), z = spawn.z + (offsets[i]?.[1] || 0);
@@ -60,7 +60,7 @@ export function createCharacterManager(roster, spawn, collide) {
       const [rx, rz] = rightOf(v.yaw);
       let x = v.x + rx * 2.7, z = v.z + rz * 2.7;
       if (collide2) { const c = collide2(x, z, 0.6); x = c.x; z = c.z; }
-      Object.assign(a.motor, { x, z, y: 0, yaw: v.yaw, speed: 0, vy: 0, grounded: true });
+      Object.assign(a.motor, { x, z, y: v.y || 0, yaw: v.yaw, speed: 0, vy: 0, grounded: true });
       a.mode = 'foot'; a.vehicleId = null; v.driver = null;
       return a;
     },
@@ -68,7 +68,7 @@ export function createCharacterManager(roster, spawn, collide) {
     stepInactive(dt) {
       for (let i = 0; i < chars.length; i++) {
         if (i === activeIdx || chars[i].mode !== 'foot') continue;
-        stepMotor(chars[i].motor, { dirX: 0, dirZ: 0, mag: 0, sprint: false }, dt, collide);
+        stepMotor(chars[i].motor, { dirX: 0, dirZ: 0, mag: 0, sprint: false }, dt, collide, ground);
       }
     }
   };

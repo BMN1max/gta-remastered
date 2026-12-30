@@ -241,12 +241,12 @@ const darken3 = c => c.map(v => v * .8);
 
 /* pts: [[x,z],...] world metres. Returns total length. v is in tiles of vTile metres. */
 export function buildRibbon(b, pts, width, y, opts = {}) {
-  const half = width / 2, vTile = opts.vTile || 12;
-  const P = [];
-  for (const p of pts) {
+  const half = width / 2, vTile = opts.vTile || 12, down = !!opts.down, nrm = [0, down ? -1 : 1, 0];
+  const P = [], Y = [];
+  pts.forEach((p, k) => {
     const l = P[P.length - 1];
-    if (!l || Math.hypot(p[0] - l[0], p[1] - l[1]) > 0.15) P.push(p);
-  }
+    if (!l || Math.hypot(p[0] - l[0], p[1] - l[1]) > 0.15) { P.push(p); Y.push(y + (opts.ys ? opts.ys[k] : 0)); }
+  });
   if (P.length < 2) return 0;
   const L = [], R = [], V = [];
   let cum = 0;
@@ -275,9 +275,10 @@ export function buildRibbon(b, pts, width, y, opts = {}) {
     V.push(cum / vTile);
   }
   for (let i = 0; i < P.length - 1; i++) {
-    face(b, [[L[i][0], y, L[i][1]], [R[i][0], y, R[i][1]], [R[i + 1][0], y, R[i + 1][1]], [L[i + 1][0], y, L[i + 1][1]]],
-      [0, 1, 0], [[0, V[i]], [1, V[i]], [1, V[i + 1]], [0, V[i + 1]]], [1, 1, 1]);
+    face(b, [[L[i][0], Y[i], L[i][1]], [R[i][0], Y[i], R[i][1]], [R[i + 1][0], Y[i + 1], R[i + 1][1]], [L[i + 1][0], Y[i + 1], L[i + 1][1]]],
+      nrm, [[0, V[i]], [1, V[i]], [1, V[i + 1]], [0, V[i + 1]]], [1, 1, 1]);
   }
+  if (opts.out) Object.assign(opts.out, { L, R, P, Y });          // edge curves and heights, for bridge parapets
   return cum;
 }
 

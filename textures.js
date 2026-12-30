@@ -200,7 +200,7 @@ export function paintRoad(kind, g, W = 256, H = 256, widthM = 8) {
   } else if (kind === 'highway') {
     solid(0.04, white, 0.18); solid(0.96, white, 0.18);
     dashed(0.27, white); dashed(0.5, white); dashed(0.73, white);
-  } else { solid(0.06, rgb(210, 210, 200, 0.25), 0.1); solid(0.94, rgb(210, 210, 200, 0.25), 0.1); }
+  } else if (kind === 'plain') { /* junction asphalt: no lane markings */ } else { solid(0.06, rgb(210, 210, 200, 0.25), 0.1); solid(0.94, rgb(210, 210, 200, 0.25), 0.1); }
   // wear: knock back the paint with asphalt-coloured speckle
   for (let i = 0; i < 1400; i++) { g.fillStyle = rgb(47, 51, 54, 0.2 + R() * 0.5); g.fillRect(R() * W, R() * H, 1 + R() * 3, 1 + R() * 3); }
 }
@@ -339,7 +339,7 @@ export function createTextures(THREE, { anisotropy = 4, mobile = false } = {}) {
     return t;
   };
   const fs = mobile ? 192 : 256;
-  const roadW = { minor: 5, street: 7, main: 10, highway: 15 };
+  const roadW = { minor: 5, street: 7, main: 10, highway: 15, plain: 7 };
   const gs = mobile ? 256 : 512;
   const FAC = [['glass', 'glass', 0], ['deco', 'deco', 0], ['deco2', 'deco', 1], ['resid', 'resid', 0], ['resid2', 'resid', 1], ['indus', 'indus', 0], ['brick', 'brick', 0], ['stone', 'stone', 0]];
   const facade = {}, facadeEm = {};

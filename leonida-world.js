@@ -8,6 +8,8 @@
 import * as G from './city-gen.js';
 import { createTextures } from './textures.js';
 import { createSky, createSkyEnvironment, SUN_DIR } from './atmosphere.js';
+import { createLandMask } from './land-mask.js';
+import { buildNetwork, planBridges, findNodes, buildJunctions, buildBridge, createGroundIndex } from './road-network.js';
 
 const DATA_ROOT = 'https://raw.githubusercontent.com/fbritoferreira/gta6/0ca313cea7669f199317cad818b9499f43aa8b26/public/data/';
 const MAP_ORIGIN = { x: 503.9, y: 489.7 }; // Vice City map centre
@@ -265,12 +267,14 @@ function dropChunkDetail(scene, chunk) {
 /* ---------- roads, sidewalks, street furniture ---------- */
 
 export const ROAD = {
-  // total asphalt width in metres, deck height, sidewalk strip each side
-  minor: { w: 5, y: 0.10, walk: 0 },
-  street: { w: 7, y: 0.16, walk: 3 },
-  main: { w: 10, y: 0.22, walk: 3.2 },
-  highway: { w: 15, y: 0.28, walk: 0 }
+  // total asphalt width in metres, tiny per-class lift (the real separation is polygonOffset), sidewalk strip each side
+  minor: { w: 5, y: 0.0, walk: 0, rank: 1 },
+  street: { w: 7, y: 0.003, walk: 3, rank: 2 },
+  main: { w: 10, y: 0.006, walk: 3.2, rank: 3 },
+  highway: { w: 15, y: 0.009, walk: 0, rank: 4 }
 };
+const ROAD_WIDTHS = Object.fromEntries(Object.entries(ROAD).map(([k, v]) => [k, v.w]));
+const ROAD_BASE_Y = 0.12;
 
 function roadWorldPoints(feature) {
   let points = feature.geometry?.coordinates;
@@ -280,41 +284,54 @@ function roadWorldPoints(feature) {
   return points.map(p => { const q = mapPoint(p); return [q.x, q.z]; });
 }
 
-function addRoadNetwork(THREE, scene, roadFeatures, tex) {
-  const buckets = { minor: G.newBucket(), street: G.newBucket(), main: G.newBucket(), highway: G.newBucket() };
-  const walks = G.newBucket();
-  const roads = [];
-  roadFeatures.forEach((feature, i) => {
-    const kind = ROAD[feature.properties?.kind] ? feature.properties.kind : 'street';
-    const pts = roadWorldPoints(feature);
-    if (!pts) return;
-    const R = ROAD[kind];
-    // small per-feature height jitter prevents coplanar z-fighting where same-class roads cross
-    G.buildRibbon(buckets[kind], pts, R.w, R.y + (i % 4) * 0.015, { vTile: 12 });
-    if (R.walk) G.buildRibbon(walks, pts, R.w + R.walk * 2, 0.09, { vTile: 4 });
-    roads.push({ kind, pts });
-  });
-  tex.sidewalk.repeat.set(1, 1);
-  for (const kind of ['minor', 'street', 'main', 'highway']) {
-    const geometry = bucketToGeometry(THREE, buckets[kind], { colors: false });
-    if (!geometry) continue;
-    const mesh = new THREE.Mesh(geometry, new THREE.MeshStandardMaterial({ map: tex.road[kind], roughness: 0.9, metalness: 0.02 }));
-    mesh.receiveShadow = true;
-    scene.add(mesh);
-  }
-  const wg = bucketToGeometry(THREE, walks, { colors: false });
-  if (wg) {
-    // u spans the whole ribbon (road + sidewalks), so tile the pavement across it
-    const uv = wg.getAttribute('uv');
-    for (let i = 0; i < uv.count; i++) uv.setX(i, uv.getX(i) * 3);
-    const mesh = new THREE.Mesh(wg, new THREE.MeshStandardMaterial({ map: tex.sidewalk, roughness: 0.95 }));
-    mesh.receiveShadow = true;
-    scene.add(mesh);
-  }
-  return roads;
+/* Coastline polygons (map coords) -> flat list of rings in world metres for the land mask. */
+function landRings(land) {
+  const rings = [];
+  for (const poly of land || []) for (const ring of poly || []) if (Array.isArray(ring) && ring.length >= 3) rings.push(ring.map(p => { const q = mapPoint(p); return [q.x, q.z]; }));
+  return rings;
 }
 
-function addStreetProps(THREE, scene, roads, grid, focus, caps) {
+/* Repairs the raw road polylines into one connected network, raises bridges over water, and builds:
+   road ribbons (with elevation), junction asphalt + crosswalks + stop lines, bridge decks/parapets/piers, sidewalks. */
+function addRoadNetwork(THREE, scene, roadFeatures, tex, mask) {
+  const input = [];
+  for (const f of roadFeatures) { const pts = roadWorldPoints(f); if (pts) input.push({ kind: ROAD[f.properties?.kind] ? f.properties.kind : 'street', pts }); }
+  const net = buildNetwork(input, { snap: 6, tjoin: 5 });
+  net.roads.forEach(r => planBridges(r, mask));
+  const nodes = findNodes(net.roads, ROAD_WIDTHS);
+  const kinds = { minor: G.newBucket(), street: G.newBucket(), main: G.newBucket(), highway: G.newBucket() }, walks = G.newBucket(), patch = G.newBucket(), marks = G.newBucket(), bridge = G.newBucket();
+  let decks = 0, piers = 0;
+  for (const r of net.roads) {
+    const R = ROAD[r.kind];
+    G.buildRibbon(kinds[r.kind], r.pts, R.w, ROAD_BASE_Y + R.y, { vTile: 12, ys: r.ys });
+    if (R.walk) {                                                    // sidewalks only on the ground, never under a raised deck
+      let run = [];
+      const flush = () => { if (run.length >= 2) G.buildRibbon(walks, run, R.w + R.walk * 2, 0.09, { vTile: 4 }); run = []; };
+      r.pts.forEach((p, i) => { if (r.ys[i] < 0.05) run.push(p); else flush(); }); flush();
+    }
+    const info = buildBridge(r, R.w, ROAD_BASE_Y + R.y, bridge); decks += info.decks; piers += info.piers;
+  }
+  const junction = buildJunctions(nodes, patch, marks, ROAD_BASE_Y + 0.022);
+  const add = (bucket, material, shadow = false, colors = false) => {
+    const geometry = bucketToGeometry(THREE, bucket, { colors }); if (!geometry) return;
+    const mesh = new THREE.Mesh(geometry, material); mesh.receiveShadow = true; mesh.castShadow = shadow; scene.add(mesh);
+  };
+  for (const kind of Object.keys(kinds)) add(kinds[kind], new THREE.MeshStandardMaterial({ map: tex.road[kind], roughness: 0.9, metalness: 0.02, polygonOffset: true, polygonOffsetFactor: -ROAD[kind].rank, polygonOffsetUnits: -ROAD[kind].rank }));
+  add(patch, new THREE.MeshStandardMaterial({ map: tex.road.plain, roughness: 0.9, metalness: 0.02, polygonOffset: true, polygonOffsetFactor: -6, polygonOffsetUnits: -6 }));
+  add(marks, new THREE.MeshStandardMaterial({ color: 0xe6e4dc, roughness: 0.75, polygonOffset: true, polygonOffsetFactor: -8, polygonOffsetUnits: -8 }));
+  add(bridge, new THREE.MeshStandardMaterial({ color: 0xb4b2aa, vertexColors: true, roughness: 0.92 }), true, true);
+  const wg = bucketToGeometry(THREE, walks, { colors: false });
+  if (wg) {
+    tex.sidewalk.repeat.set(1, 1);
+    const uv = wg.getAttribute('uv');
+    for (let i = 0; i < uv.count; i++) uv.setX(i, uv.getX(i) * 3);       // u spans road + both sidewalks: tile the pavement across it
+    const mesh = new THREE.Mesh(wg, new THREE.MeshStandardMaterial({ map: tex.sidewalk, roughness: 0.95 })); mesh.receiveShadow = true; scene.add(mesh);
+  }
+  const ground = createGroundIndex(net.roads, ROAD_WIDTHS, ROAD_BASE_Y);
+  return { roads: net.roads, nodes, ground, stats: { ...net.stats, junctions: nodes.length, bridges: decks, piers, crosswalks: junction.crosswalks, stopLines: junction.stopLines } };
+}
+
+function addStreetProps(THREE, scene, roads, grid, focus, caps, skip = () => false) {
   const palms = [], lamps = [];
   const f = [focus.x, focus.z];
   for (const { kind, pts } of roads) {
@@ -328,13 +345,13 @@ function addStreetProps(THREE, scene, roads, grid, focus, caps) {
       const off = R.w / 2 + (R.walk ? R.walk + 1.3 : 4);
       const px = x + nx * off, pz = z + nz * off;
       if (hash(px * 0.37, pz * 0.37) > (kind === 'highway' ? 0.5 : 0.8)) return;
-      if (grid.inside(px, pz, 3)) return;
+      if (grid.inside(px, pz, 3) || skip(px, pz)) return;
       palms.push({ x: px, z: pz, rot: hash(px, pz) * Math.PI * 2, s: 0.85 + hash(pz, px) * 0.5, d: Math.hypot(px - f[0], pz - f[1]) });
     });
     if (lit) G.walkPolyline(pts, 36, (x, z, dx, dz, n) => {
       const side = n % 2 ? 1 : -1, nx = -dz * side, nz = dx * side, off = R.w / 2 + (R.walk ? R.walk * 0.5 : 1.2);
       const px = x + nx * off, pz = z + nz * off;
-      if (grid.inside(px, pz, 2)) return;
+      if (grid.inside(px, pz, 2) || skip(px, pz)) return;
       lamps.push({ x: px, z: pz, yaw: Math.atan2(nz, -nx), d: Math.hypot(px - f[0], pz - f[1]) });
     }, 9);
   }
@@ -450,11 +467,13 @@ export async function createLeonidaWorld(THREE, scene, renderer = null, options 
   addSurfaces(THREE, scene, surface.features || [], tex);
   const grid = G.createCollisionGrid(48);
   const built = addBuildings(THREE, scene, surface.features || [], tex, grid);
-  const roadList = addRoadNetwork(THREE, scene, roads.features || [], tex);
+  const landMask = createLandMask(landRings(land), 6);
+  const network = addRoadNetwork(THREE, scene, roads.features || [], tex, landMask);
+  const roadList = network.roads;
 
   const spawn = nearestSpawn(THREE, roads.features || []);
   const props = addStreetProps(THREE, scene, roadList, grid, spawn.position,
-    mobile ? { palms: 500, lamps: 300 } : { palms: 1400, lamps: 800 });
+    mobile ? { palms: 500, lamps: 300 } : { palms: 1400, lamps: 800 }, (x, z) => network.ground.raised(x, z, 0.6) || landMask.isWaterStrict(x, z));
   for (const o of props.obstacles) grid.addCircle(o.x, o.z, o.r * 0.9);      // trunks and poles are solid
 
   const regions = [
@@ -527,6 +546,8 @@ export async function createLeonidaWorld(THREE, scene, renderer = null, options 
     },
     bounds: WORLD_LIMITS,
     roads: roadList,
+    groundAt: (x, z, refY = 0) => network.ground.at(x, z, refY),   // walkable height: bridge decks and ramps (0 elsewhere)
+    roadStats: network.stats,
     obstacles: props.obstacles,                        // [{x,z,r}] trunks and poles for camera collision                                   // [{kind, pts:[[x,z]...]}] in world metres, consumed by the HUD minimap
     collide: (x, z, r) => grid.resolve(x, z, r),
     raycast: (x0, z0, x1, z1) => grid.raycast(x0, z0, x1, z1),

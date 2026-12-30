@@ -23,7 +23,7 @@ export function createMotor({ x = 0, z = 0, yaw = 0 } = {}) {
 
 /* input: { dirX, dirZ (unit world direction), mag 0..1, sprint, jump }.
    collide(x, z, r) -> { x, z, hit }. */
-export function stepMotor(m, input, dt, collide) {
+export function stepMotor(m, input, dt, collide, ground = null) {
   const has = input.mag > 0.08;
   const desired = has ? Math.atan2(input.dirX, input.dirZ) : m.yaw;
   const err = angDiff(m.yaw, desired);
@@ -48,11 +48,18 @@ export function stepMotor(m, input, dt, collide) {
     if (c.hit) { m.hit = true; m.speed = Math.min(m.speed, Math.max(actual, m.speed * 0.6)); }
   } else { m.x = nx; m.z = nz; }
 
+  // Ground height under the feet (bridge decks and ramps; 0 elsewhere). Smoothly followed while walking, a fall if the edge is left.
+  const gnd = ground ? ground(m.x, m.z, m.y) : 0;
+  if (m.grounded) {
+    const d = gnd - m.y;
+    if (d < -1.2) { m.grounded = false; m.vy = 0; }
+    else m.y += clamp(d, -9 * dt, 9 * dt);
+  }
   if ((input.jump || m.jumpQueued) && m.grounded) { m.vy = JUMP_V; m.grounded = false; }
   m.jumpQueued = false;
   if (!m.grounded) {
     m.vy -= GRAVITY * dt; m.y += m.vy * dt;
-    if (m.y <= 0) { m.y = 0; m.vy = 0; m.grounded = true; m.landTimer = 0.18; }
+    if (m.y <= gnd && m.vy <= 0) { m.y = gnd; m.vy = 0; m.grounded = true; m.landTimer = 0.18; }
   }
   if (m.landTimer > 0) m.landTimer -= dt;
 

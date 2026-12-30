@@ -1,18 +1,1 @@
-{
-  "name": "BMN Drive — Open-World Driving Simulator",
-  "short_name": "BMN Drive",
-  "description": "A mobile-first realistic open-world car driving simulator.",
-  "start_url": "/",
-  "display": "standalone",
-  "orientation": "landscape",
-  "background_color": "#07131e",
-  "theme_color": "#07131e",
-  "icons": [
-    {
-      "src": "/assets/bmn-drive-icon.svg",
-      "sizes": "any",
-      "type": "image/svg+xml",
-      "purpose": "any"
-    }
-  ]
-}
+{"name":"BMN DRIVE","short_name":"BMN DRIVE","description":"A realistic open-world car driving simulator for mobile.","start_url":"/","display":"standalone","orientation":"landscape","background_color":"#04070c","theme_color":"#04070c","icons":[]}
