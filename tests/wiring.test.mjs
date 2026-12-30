@@ -18,7 +18,7 @@ t('every local import resolves to a file, and no module imports a missing export
 t('service worker shell lists every local runtime module', () => {
   const sw = read('sw.js');
   for (const f of fs.readdirSync(root).filter(f => f.endsWith('.js') && f !== 'sw.js')) assert.ok(sw.includes(`'/${f}'`), `sw.js does not cache /${f}`);
-  assert.ok(/(?:bmn-drive-simulator|gta-remastered-leonida)-v\d+/.test(sw));
+  assert.ok(/bmn-drive-v\d+/.test(sw));
 });
 t('game.js uses only exports that exist', async () => {
   const src = read('game.js'), mods = { './movement.js': ['speedForInput', 'stepMotor'], './camera-rig.js': ['createRig', 'stepRig'], './roster.js': ['ROSTER', 'createCharacterManager'], './characters-view.js': ['createCharacterView'], './leonida-world.js': ['createLeonidaWorld'] };
@@ -27,9 +27,7 @@ t('game.js uses only exports that exist', async () => {
 t('no legacy primitive-mannequin or dead world helpers remain in game.js', () => {
   const s = read('game.js'); for (const dead of ['createPerson', 'addBuilding(', 'addRoad(', 'asphaltTex', 'stuccoTex']) assert.ok(!s.includes(dead), dead + ' still present');
 });
-t('PlayStation mobile controls and desktop controls are wired', () => {
-  const s = read('game.js'), html = read('index.html');
-  for (const id of ['dpad-up','dpad-down','dpad-left','dpad-right','square-btn','triangle-btn','cross-btn','circle-btn','touchpad-btn','menu-btn','l1-btn','l2-btn','r1-btn','r2-btn']) assert.ok(html.includes(`id=\"${id}\"`), `missing ${id}`);
-  for (const needle of ["'dpad-up'", "'dpad-down'", "'dpad-left'", "'dpad-right'", "'square-btn'", "'triangle-btn'", "'cross-btn'", "'circle-btn'", "k===' '", "k==='tab'", "k==='q'", "k==='1'", "k==='2'", "k==='e'", "keys.has('shift')", 'game-controls-ready']) assert.ok(s.includes(needle), needle);
+t('touch and desktop controls exist: switch, jump (button + Space), Tab/Q/1/2 switching, interact E, sprint', () => {
+  const s = read('game.js'); for (const needle of ["'#switch-btn'", "'#jump'", "k===' '", "k==='tab'", "k==='q'", "k==='1'", "k==='2'", "k==='e'", "keys.has('shift')", 'pointerdown']) assert.ok(s.includes(needle), needle);
 });
 console.log(`\n${passed} tests passed`);
