@@ -42,3 +42,10 @@ body{touch-action:none}
 #cam-panel button[aria-pressed="true"]{background:#e9b08a;color:#14202a}
 #cam-panel input[type=range]{flex:1;margin-left:10px}
 .cam-pill{position:fixed;z-index:25;top:calc(env(safe-area-inset-top,0px) + 118px);right:calc(env(safe-area-inset-right,0px) + 14px);min-width:0;padding:8px 12px;font-size:11px}
+
+
+/* Installed BMN DRIVE PWA: use the complete app viewport and iPhone safe areas. */
+@media (display-mode:standalone){
+  html,body{width:100%;height:100%;height:100dvh;overflow:hidden;overscroll-behavior:none}
+  #game-shell{position:fixed;inset:0;width:100%;height:100%;height:100dvh}
+}
