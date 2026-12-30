@@ -19,7 +19,7 @@ const BUILD='2026-12-26 bmn-drive-roads+bridges+identity-v1';   // visible in th
 const $=s=>document.querySelector(s);
 const canvas=$('#game-canvas'),loading=$('#loading'),errorBox=$('#error');
 let renderer,scene,camera;
-let camSettings=loadSettings(null,false),timeIdx=0,world,car,chars,views={},rig=createRig(),vehicles=[],hud=null,hudFailed=false,stamina=100,landscapeAsked=false;
+let camSettings=loadSettings(null,false),timeIdx=0,world,car,chars,views={},rig=createRig(),vehicles=[],hud=null,hudFailed=false,stamina=100;
 let moveX=0,moveY=0,sprintHeld=false,mouseDown=false,lastTouch=null,carSpeed=0,carSteer=0,lastFrame=0;
 let cameraYaw=0,cameraPitch=.18,lookInput=0;
 const keys=new Set();
@@ -151,7 +151,7 @@ function setupInput(){
  $('#switch-btn').addEventListener('click',()=>switchCharacter());
  $('#jump').addEventListener('pointerdown',queueJump);
  $('#run-btn').addEventListener('click',e=>{sprintHeld=!sprintHeld;e.currentTarget.setAttribute('aria-pressed',String(sprintHeld));e.currentTarget.style.background=sprintHeld?'#6d3b86d9':'';});
- addEventListener('pointerdown',()=>{if(landscapeAsked)return;landscapeAsked=true;requestLandscapeMode();},{once:false});
+ addEventListener('pointerdown',()=>{requestLandscapeMode();},{passive:true});
  // Desktop: click the world to capture the mouse; Escape releases it.
  canvas.addEventListener('click',()=>{if(matchMedia('(pointer:fine)').matches&&canvas.requestPointerLock)canvas.requestPointerLock();});
  document.addEventListener('pointerlockchange',()=>{mouseDown=document.pointerLockElement===canvas;});
