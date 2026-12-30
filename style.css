@@ -17,6 +17,20 @@ body{touch-action:none}
 @keyframes spin{to{transform:rotate(360deg)}}
 .loading.done{opacity:0;pointer-events:none}
 .error{position:absolute;left:14px;right:14px;bottom:150px;padding:12px;background:#521f28ed;border:1px solid #ff9e9e;border-radius:12px;font-size:12px;z-index:8}
+/* Portrait fallback: present the whole game as a landscape game on phones.
+   The browser cannot physically rotate every device, so this rotates the game surface. */
+@media (orientation:portrait) and (max-width:900px){
+  #game-shell{
+    position:fixed;
+    width:100dvh;
+    height:100vw;
+    left:50%;
+    top:50%;
+    transform:translate(-50%,-50%) rotate(90deg);
+    transform-origin:center center;
+  }
+}
+
 @media(min-width:700px){.controls{padding:0 28px}.action-stack{flex-direction:row;align-items:flex-end}.action-btn{height:44px}}
 @media(max-height:500px){.joystick{width:82px;height:82px}.stick{width:36px;height:36px}.action-btn{height:39px}.action-btn.secondary{height:35px}}
 
