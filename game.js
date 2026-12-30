@@ -105,8 +105,11 @@ function setupCameraUi(){
 }
 function resize(){
  if(!renderer)return;
- const rect=canvas.getBoundingClientRect();
- const w=Math.max(1,Math.round(rect?.width||innerWidth)),h=Math.max(1,Math.round(rect?.height||innerHeight));
+ // In portrait on a phone, CSS rotates the game surface 90 degrees.
+ // Keep the WebGL drawing buffer in landscape coordinates (height × width).
+ const portraitFallback=matchMedia('(orientation:portrait) and (max-width:900px)').matches;
+ const w=Math.max(1,Math.round(portraitFallback?innerHeight:innerWidth));
+ const h=Math.max(1,Math.round(portraitFallback?innerWidth:innerHeight));
  renderer.setSize(w,h,false);camera.aspect=w/h;camera.updateProjectionMatrix();
 }
 function watchViewport(){
@@ -239,7 +242,10 @@ function animate(t){
 async function start(){
  try{
   renderer=new THREE.WebGLRenderer({canvas,antialias:true,alpha:false,powerPreference:'high-performance'});
-  renderer.setPixelRatio(Math.min(devicePixelRatio||1,1.5));renderer.setSize(innerWidth,innerHeight,false);
+  renderer.setPixelRatio(Math.min(devicePixelRatio||1,1.5));
+  const portraitFallback=matchMedia('(orientation:portrait) and (max-width:900px)').matches;
+  const viewWidth=portraitFallback?innerHeight:innerWidth,viewHeight=portraitFallback?innerWidth:innerHeight;
+  renderer.setSize(viewWidth,viewHeight,false);
   renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;
   renderer.outputColorSpace=THREE.SRGBColorSpace;renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.05;
   camera=new THREE.PerspectiveCamera(62,innerWidth/innerHeight,.25,5000);camera.position.set(0,4,16);
